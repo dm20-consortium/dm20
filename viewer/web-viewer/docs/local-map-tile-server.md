@@ -31,7 +31,8 @@ docker run --rm \
     -e JAVA_TOOL_OPTIONS="-Xmx4g" \
     -v "$(pwd)/data:/data" \
     ghcr.io/onthegomap/planetiler:latest \
-    --download --area=japan
+    --download --area=japan \
+    --output=/data/output.pmtiles
 ```
 
 生成されるタイルファイルの名前と形式は、使用するPlanetilerのバージョンおよびオプションによって異なります。
@@ -62,7 +63,7 @@ docker run --rm -it \
     -p 8080:8080 \
     -v "$(pwd)/data:/data:ro" \
     maptiler/tileserver-gl:latest \
-    --file output.mbtiles
+    --file output.pmtiles
 ```
 
 ブラウザで以下にアクセスし、タイルサーバの起動を確認します。
