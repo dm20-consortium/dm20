@@ -1,0 +1,29 @@
+#ifndef SECBUFFERQUEUE_H
+#define SECBUFFERQUEUE_H
+
+// BufferQueueクラス
+// StreamをQueuingする
+#include <queue>
+#include <condition_variable>
+#include <mutex>
+
+#include <linux/wireless.h>
+#include "Struct.h"// send_message_upper
+
+using namespace std;
+using namespace CS;
+
+
+class SecBufferQueue {
+	private:
+		unsigned int capacity;
+		std::queue<send_message_upper> q_;
+		std::mutex mtx_;
+		std::condition_variable cv_;
+	public:
+		SecBufferQueue(int max_cs_queue_size_);
+		void Push(const send_message_upper &data);
+		void Pop(send_message_upper &data);
+};
+
+#endif  // GSBUFFERQUEUE_H
