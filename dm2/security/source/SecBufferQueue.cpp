@@ -29,7 +29,7 @@ SecBufferQueue::SecBufferQueue(int size)
  *
  * @param	data	データ
  */
-void SecBufferQueue::Push(const send_message_upper &data) //エンキュー処理
+void SecBufferQueue::Push(const send_message_vector &data) //エンキュー処理
 {
 	std::unique_lock<std::mutex> lk(mtx_); //
 	while (q_.size() == capacity) {
@@ -48,7 +48,7 @@ void SecBufferQueue::Push(const send_message_upper &data) //エンキュー処�
  *
  * @return   データ
  */
-void SecBufferQueue::Pop(send_message_upper &data) //デキュー処理
+void SecBufferQueue::Pop(send_message_vector &data) //デキュー処理
 {
 	std::unique_lock<std::mutex> lk(mtx_); //排他処理
 	while (q_.empty()) {

@@ -33,7 +33,7 @@ CsReceiver::~CsReceiver()
  *
  */
 
-send_message_upper CsReceiver::start()
+send_message_vector CsReceiver::start()
 {
 	//IS::Settings &settings = IS::Settings::get_instance();
 	//int max_worker_thread = std::stoi(settings.getParameter("CS_RECEIVE_WORKER_NUM"));
@@ -43,7 +43,7 @@ send_message_upper CsReceiver::start()
 	//thread recvThread(&CsReceiver::run_is, this, fd_name_str, bind(&CsReceiver::notify, this, std::placeholders::_1));
 	CsReceiver::run_sec(fd_name_str, bind(&CsReceiver::notify, this, std::placeholders::_1));
 	std::cout << "notify_end" << std::endl;
-	send_message_upper data;
+	send_message_vector data;
 	cs_rcv_q.Pop(data);
 	return data;
 }
@@ -75,9 +75,9 @@ void CsReceiver::recv_output_start()
 }
 
 
-send_message_upper CsReceiver::get_data()
+send_message_vector CsReceiver::get_data()
 {
-	send_message_upper data;
+	send_message_vector data;
 	cs_rcv_q.Pop(data);
 	return data;
 }
@@ -85,7 +85,7 @@ send_message_upper CsReceiver::get_data()
 
 void CsReceiver::get_thread_data()
 {
-	send_message_upper data;
+	send_message_vector data;
 	while (true){
 		cs_rcv_q.Pop(data);
 		cout << "recv_req" << endl;
@@ -93,7 +93,7 @@ void CsReceiver::get_thread_data()
 		std::cout << std::to_string(now.time_since_epoch().count()) << std::endl;
 
 		CS::security_crt_message crt_recv_message;
-		memcpy(&crt_recv_message, data.dm2_payload.c_str(), data.dm2_payload.length());
+		memcpy(&crt_recv_message, data.dm2_payload.data(), data.dm2_payload.size());
 		if (crt_recv_message.crt_size != 0 && crt_recv_message.csr_size == 0){
 			string filename = "../crt/pseudonym_" + std::to_string(now.time_since_epoch().count()) + ".crt";
 			ofstream writing_file;
@@ -120,16 +120,16 @@ void CsReceiver::get_thread_data()
  * @param	buffer	受信バッファ
  */
 
-void CsReceiver::notify(send_message_upper buffer)
+void CsReceiver::notify(send_message_vector buffer)
 {	
 	RecvData data;
-	send_message_upper _buffer;
+	send_message_vector _buffer;
 	SEC::SecStringUtil secStringUtil;
 
-	_buffer.src_station_id = buffer.src_station_id;
+	_buffer.header.src_station_id = buffer.header.src_station_id;
 	_buffer.dm2_payload = buffer.dm2_payload;
 	
-	char *payload_p = &_buffer.dm2_payload[0];
+	char *payload_p = _buffer.dm2_payload.data();
 	struct SecHeaderInfo headerInfo;
 	secStringUtil.getSecHeader(payload_p, headerInfo);
 
@@ -141,6 +141,6 @@ void CsReceiver::notify(send_message_upper buffer)
 	if (secStringUtil.decompressUsingZstd(headerInfo.payload_p, bufTmp, headerInfo.length, &outSize)) {
 		len = outSize;
 	}
-	_buffer.dm2_payload = string(bufTmp, len);
+	memcpy(_buffer.dm2_payload.data(), bufTmp, len);
 	if (len > 0) cs_rcv_q.Push(_buffer);
 }

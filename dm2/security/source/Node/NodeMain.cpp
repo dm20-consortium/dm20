@@ -548,7 +548,7 @@ int RequestSpecifyCrtificate(unsigned long long src_sid, string location_list_fi
 
         std::ifstream ivFile("../../conf/cs_aes/iv.bin", std::ios::binary);
         std::string iv_((std::istreambuf_iterator<char>(ivFile)), std::istreambuf_iterator<char>());
-        std::string encryptedMessage = SEC::I2vCryptoProcessor::encryptMessage(crt_message, iv_);
+        std::string encryptedMessage = SEC::I2vCryptoProcessor::encryptThenMACMessage(crt_message, iv_);
         pseudonym_req_message.crt_size = encryptedMessage.length();
         memset(pseudonym_req_message.message, 0, 3000);
         memcpy(pseudonym_req_message.message, encryptedMessage.c_str(), encryptedMessage.length());
@@ -640,14 +640,14 @@ int RequestSpecifyCrtificate(unsigned long long src_sid, string location_list_fi
 int RecvResponse(){
     csRecv.recv_start();
     while(1){
-        CS::send_message_upper data;
+        CS::send_message_vector data;
         CS::security_crt_message recv_message;
         
         data = csRecv.get_data();
-        memcpy(&recv_message, data.dm2_payload.c_str(), data.dm2_payload.length());
+        memcpy(&recv_message, data.dm2_payload.data(), data.dm2_payload.size());
         if (recv_message.station_id != NULL){
             cout << "recv respose!" << endl;
-            string aut_sid_dir = "../crt/" + to_string(data.src_station_id);
+            string aut_sid_dir = "../crt/" + to_string(data.header.src_station_id);
             if(mkdir(aut_sid_dir.c_str(), 0777) == 0){
                 cout << "make_dir" << endl;
             }
@@ -753,7 +753,7 @@ int RecvResponse(){
         }else{
             cout << "recv_req" << endl;
             CS::security_crt_message recv_message;
-            memcpy(&recv_message, data.dm2_payload.c_str(), data.dm2_payload.length());
+            memcpy(&recv_message, data.dm2_payload.data(), data.dm2_payload.size());
             if (recv_message.crt_size != 0 && recv_message.csr_size == 0){
                 string filename = "../crt/real.crt";
                 ofstream writing_file;

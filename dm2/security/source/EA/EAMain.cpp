@@ -17,22 +17,22 @@ int main(int argc, char* argv[])
 {
     //Util dm2util;
     unsigned long long my_sid = stoull(dm2util.ReadConfigPath("MY_STATION_ID", "../../conf/dm2.conf"));
-    CS::send_message_upper data;
+    CS::send_message_vector data;
 	csRecv.recv_start();
 
     while(1){
         CS::security_crt_message recv_message;
         data = csRecv.get_data();
-        memcpy(&recv_message, data.dm2_payload.c_str(), data.dm2_payload.length());
+        memcpy(&recv_message, data.dm2_payload.data(), data.dm2_payload.size());
         
         if (recv_message.crt_size != 0 && recv_message.csr_size == 0){
-            VeryfyResWithCS(my_sid, data.src_station_id, recv_message);
+            VeryfyResWithCS(my_sid, data.header.src_station_id, recv_message);
         }
         else if (recv_message.crt_size == 0 && recv_message.csr_size != 0){
-            realResWithCS(my_sid, data.src_station_id, recv_message);
+            realResWithCS(my_sid, data.header.src_station_id, recv_message);
         }
         else if (recv_message.station_id != NULL){
-            ResWithCS(my_sid, data.src_station_id, recv_message);
+            ResWithCS(my_sid, data.header.src_station_id, recv_message);
         }
     }
 }
@@ -54,7 +54,8 @@ int main(int argc, char* argv[])
         memcpy(encryptedMessage, recv_message.message, recv_message.crt_size);
         std::ifstream ivFile("../../conf/cs_aes/iv.bin", std::ios::binary);
         std::string iv_((std::istreambuf_iterator<char>(ivFile)), std::istreambuf_iterator<char>());
-        std::string decryptedcrt = SEC::I2vCryptoProcessor::decryptMessage(reinterpret_cast<const unsigned char*>(encryptedMessage), iv_, recv_message.crt_size);
+        std::string st_encryptedMessage(reinterpret_cast<const char*>(encryptedMessage), recv_message.crt_size);
+        std::string decryptedcrt = SEC::I2vCryptoProcessor::decryptEtMMessage(st_encryptedMessage, iv_);
 
         string filename = "./output_crt.crt";
 		ofstream writing_file;

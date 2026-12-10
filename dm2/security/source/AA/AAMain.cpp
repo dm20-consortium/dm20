@@ -8,7 +8,7 @@ int main(int argc, char* argv[]){
     // Util dm2util; 
     unsigned long long my_sid = stoull(dm2util.ReadConfigPath("MY_STATION_ID", "../../conf/dm2.conf"));
 
-    CS::send_message_upper data;
+    CS::send_message_vector data;
     csRecv.recv_start();
     while(1){
         data = csRecv.get_data();
@@ -24,22 +24,22 @@ int main(int argc, char* argv[]){
  * @date	2025/3/
  *
  */
- int pseudonymResAndReqWithCS(unsigned long long src_sid, unsigned long long dst_sid, CS::send_message_upper data){
+ int pseudonymResAndReqWithCS(unsigned long long src_sid, unsigned long long dst_sid, CS::send_message_vector data){
     cout << "recv_req" << endl;
     auto now = std::chrono::system_clock::now();
     std::cout << std::to_string(now.time_since_epoch().count()) << std::endl;
 
     CS::security_crt_message recv_message;
     CS::security_crt_message req_message;
-    memcpy(&recv_message, data.dm2_payload.c_str(), data.dm2_payload.length());
+    memcpy(&recv_message, data.dm2_payload.data(), data.dm2_payload.size());
     unsigned long long dst_request = dst_sid;
     std:: size_t index = 0;
 
     // requst_verify
     if (recv_message.crt_size != 0 && recv_message.csr_size != 0){
         std::cout << "req_verify" << std::endl;
-        string identify = std::to_string(now.time_since_epoch().count()) + "_" + std::to_string(data.src_station_id);
-        string filename = "./csr" + std::to_string(now.time_since_epoch().count()) + "_" + std::to_string(data.src_station_id) + ".csr";
+        string identify = std::to_string(now.time_since_epoch().count()) + "_" + std::to_string(data.header.src_station_id);
+        string filename = "./csr" + std::to_string(now.time_since_epoch().count()) + "_" + std::to_string(data.header.src_station_id) + ".csr";
         ofstream writing_file;
         writing_file.open(filename, ios::out);
         string csrMessage(recv_message.message + recv_message.crt_size, recv_message.csr_size);
@@ -48,7 +48,7 @@ int main(int argc, char* argv[]){
         writing_file.close();
 
         ofstream writing_file_;
-        filename = "../crt/enc" + std::to_string(now.time_since_epoch().count()) + "_" + std::to_string(data.src_station_id) + ".crt";
+        filename = "../crt/enc" + std::to_string(now.time_since_epoch().count()) + "_" + std::to_string(data.header.src_station_id) + ".crt";
         writing_file_.open(filename, ios::out);
         string crtMessage(recv_message.message, recv_message.crt_size);
         writing_file_ << crtMessage << endl;

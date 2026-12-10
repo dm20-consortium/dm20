@@ -37,12 +37,12 @@ public:
     CsReceiver();
     virtual ~CsReceiver();
     void start(bool fileout_flag);
-    send_message_upper start();
+    send_message_vector start();
     void recv_start();
     void recv_output_start();
-    send_message_upper get_data();
+    send_message_vector get_data();
     void get_thread_data();
-    void notify(send_message_upper buffer);
+    void notify(send_message_vector buffer);
 
 };
 

@@ -36,7 +36,8 @@ CsSender::~CsSender()
 void CsSender::start(unsigned long long src_sid, unsigned long long dst_sid, string payload)
 {
     UdpSendInterface udpsendinterface;
-	sockaddr_un server_addr = udpsendinterface.Init("../../conf/" + CS::FD_SECtoCS);
+	UdpProcClient udpprocclient;
+	sockaddr_un server_addr = udpprocclient.Init("../../conf/" + CS::FD_SECtoCS);;
 
 	SEC::SecStringUtil secStringUtil;
 	char outbuf[IPv4_UDP_MAX_BYTE * 10];

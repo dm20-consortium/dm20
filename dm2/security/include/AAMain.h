@@ -36,7 +36,7 @@ CsSender csSend;
 Certificate cert;
 std::list<std::string> idList;
 
-int pseudonymResAndReqWithCS(unsigned long long src_sid, unsigned long long dst_sid, CS::send_message_upper data);
+int pseudonymResAndReqWithCS(unsigned long long src_sid, unsigned long long dst_sid, CS::send_message_vector data);
 std::string format_asn1_time(const ASN1_TIME* asn1_time);
 int crt_insert_to_db(const std::string& cert_path, const std::string& encrypted_file, const std::string& db_conn_info);
 

@@ -5,12 +5,15 @@ PREFIX ?= /usr/local
 BINDIR     := $(PREFIX)/bin
 COMPLETIONS_DIR = /usr/share/bash-completion/completions
 
+# C_PLUSのバージョン設定, PROTOBUF関連の設定
+include ../common.mk
+
 #DEBUGS = -g
 CFLAGS    = -MMD -MP -Wall -O3 -Wextra -Winit-self -Wno-missing-field-initializers -Wno-unused-parameter -Wno-shift-count-overflow `pkg-config --cflags libpqxx`
 
-LDFLAGS   = -L../commonLib/lib -L../secLib/lib -L../tupleLib/lib -L../csLib/lib -L../proto/is/lib -I../proto/api/include -I/usr/local/include/is/proto $(PROTOBUF_LDFLAGS)
-INCLUDE   = -I./../csLib/include -I./../commonLib/include/dm2SocketInterface -I../secLib/include -I../tupleLib/include -I/usr/local/include -I./include
-LIBS      = -ldm2proto_is -ldm2proto_api -lprotobuf -lxerces-c -ldmclient -ltuple -ldm2SocketInterface -ldm2util -ldm2security -lcrypto -lssl -lz -lzstd -lgeos_c -llog4cxx -lpthread -lpqxx -lpq
+LDFLAGS   = -L../proto/is/lib -L../proto/api/lib -L../proto/api/lib -L../commonLib/lib -L../secLib/lib -L../tupleLib/lib -L../csLib/lib $(PROTOBUF_LDFLAGS) 
+INCLUDE   = -I../proto/api/include -I../proto/is/include -I./include -I../csLib/include -I../commonLib/include/dm2SocketInterface -I../secLib/include -I../tupleLib/include -I/usr/local/include $(PROTOBUF_CFLAGS)
+LIBS      = -lprotobuf -lxerces-c -ldmclient -ltuple -ldm2proto_is -ldm2proto_api -ldm2SocketInterface -ldm2util -ldm2security -lcrypto -lssl -lz -lzstd -lgeos_c -llog4cxx -lpthread -lpqxx -lpq $(PROTOBUF_LIBS) 
 TARGET    = ./bin/$(MODULE_NAME)
 SRCDIR    = ./source
 
