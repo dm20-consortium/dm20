@@ -43,14 +43,16 @@ string query = "MASTER object_info_0_8_1 SELECT time,latitude,longitude FROM obj
 
 //int RSUSerchWithIS(string _query, string (*point_lists)[6], RecipBufferQueue& q);
 int RSUSerchWithIS(string location_list_file);
-void DisconnectIS();
+/* IS関連部 */
+//void DisconnectIS();
 int RequestSpecifyCrtificate(unsigned long long src_sid, string location_list_file, string specifyRsu);
 int RequestCrtificate(unsigned long long src_sid, RecipBufferQueue& q);
 int ReqPseudonymWithCS(unsigned long long src_sid, unsigned long long dst_sid, int times);
 int ReqRealWithCS(unsigned long long src_sid, unsigned long long dst_sid);
 int RecvResponse();
-bool pseudonymXML(int index);
-int changeidRSU(string location_list_file, string specifyRsu);
+/* IS関連部 */
+// bool pseudonymXML(int index);
+// int changeidRSU(string location_list_file, string specifyRsu);
 int GenerateKey();
 int MakeCsr(string subject_number);
 string readCertificateFile(string filePath);

@@ -30,10 +30,12 @@ public:
 	DMAccess();
 	virtual ~DMAccess();
 
-	bool DMConnect(string ip, string userid, string password, bool isTransportMode, bool isSecureMode);
+    /* IS関連部 */
+	// bool DMConnect(string ip, string userid, string password, bool isTransportMode, bool isSecureMode);
 	void DMDisconnect(void);
 	void DMReconnect(void);
-    bool changeIDExec(string _queryStr);
+    /* IS関連部 */
+    // bool changeIDExec(string _queryStr);
     bool cancelQuery(unsigned int mngId);
     unsigned int continuousQueryExec(string *queryStr, std::function<void (ResultSet)> fc, string *outMsg);
     bool continuousSelfposQuery(string _query, RecipBufferQueue& q);

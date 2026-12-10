@@ -137,7 +137,7 @@ int main(int argc, char* argv[])
     // recv thread
     thread RecvThread(RecvResponse);
     RecvThread.detach();
-
+    
     //certificate
     if (requestAA){
         thread RPthread(ReqPseudonymWithCS, my_sid, aa_sid, times);
@@ -157,10 +157,12 @@ int main(int argc, char* argv[])
                 return -1;
             }
             if (requestSpecify){
-                if (!dmr.DMConnect("", "", "", false, false)) return -1;
-                pseudonymXML(0);
+                /* IS関連部 */
+                // if (!dmr.DMConnect("", "", "", false, false)) return -1;
+                // pseudonymXML(0);
                 RequestSpecifyCrtificate(my_sid, location_list_file, rsuid);
-                changeidRSU(location_list_file, rsuid);
+                /* IS関連部 */
+                // changeidRSU(location_list_file, rsuid);
             }else if (RSUSerchWithIS(location_list_file) == 0) {
                 thread ReqThread(RequestCrtificate, my_sid, ref(recip_rcv_q));
                 ReqThread.detach();
@@ -177,7 +179,8 @@ int main(int argc, char* argv[])
         sleep(1);
     }
     try{
-        DisconnectIS();
+        /* IS関連部 */
+        // DisconnectIS();
         quick_exit(0);
         return 0;
     } catch (...) {
@@ -231,8 +234,9 @@ int RSUSerchWithIS(string location_list_file){
     bool isSecureMode = false;
 	bool isTransportMode = false;
 
-	if (!dmr.DMConnect(ip, userid, password, isTransportMode, isSecureMode)) return -1;	
-    if (!dmr.continuousQuery(query, point_lists, ref(recip_rcv_q))) return -1;
+    /* IS関連部 */
+	// if (!dmr.DMConnect(ip, userid, password, isTransportMode, isSecureMode)) return -1;	
+    // if (!dmr.continuousQuery(query, point_lists, ref(recip_rcv_q))) return -1;
     
     return 0;
 }
@@ -274,8 +278,9 @@ int RSUcalcWithIS(string location_list_file){
     bool isSecureMode = false;
 	bool isTransportMode = false;
 
-	if (!dmr.DMConnect(ip, userid, password, isTransportMode, isSecureMode)) return -1;	
-    if (!dmr.continuousQuery(query, point_lists, ref(recip_rcv_q))) return -1;
+    /* IS連携部 */
+	// if (!dmr.DMConnect(ip, userid, password, isTransportMode, isSecureMode)) return -1;	
+    // if (!dmr.continuousQuery(query, point_lists, ref(recip_rcv_q))) return -1;
     
     return 0;
 }
@@ -288,11 +293,12 @@ int RSUcalcWithIS(string location_list_file){
  * @date	2024/10/04
  *
  */
-void DisconnectIS(){
-        dmr.DMReconnect();
-        dmr.cancelQueryForStream();
-        dmr.DMDisconnect();
-}
+/* IS連携部 */
+// void DisconnectIS(){
+//         dmr.DMReconnect();
+//         dmr.cancelQueryForStream();
+//         dmr.DMDisconnect();
+// }
 
 
 int RequestCrtificate(unsigned long long src_sid, RecipBufferQueue& q){
@@ -321,136 +327,137 @@ int RequestCrtificate(unsigned long long src_sid, RecipBufferQueue& q){
     }
 }
 
+/* IS関連部 */
+// int changeidRSU(string location_list_file, string specifyRsu){
+//     string point_lists[4][6];
+//     ifstream ifs(location_list_file);
+//     if(!ifs){
+//         cout << "ファイル読込エラー" << endl;
+//     }
+//     string str;
+//     int row = 0;
+//     while(getline(ifs, str)){
+//         string token;
+//         istringstream stream(str);
+//         int clm = 0;
+//         while(getline(stream, token, ',')){
+//             if ((clm == 1) || (clm == 2)){
+//                 //point_lists[row][clm] = stod(token);
+//                 point_lists[row][clm] = token;
+//                 cout << token << endl;
+//             }else{
+//                 point_lists[row][clm] = token;
+//             }
+//             clm++;
+//         }
+//         row++;
+//     }
+//     ifs.close();
 
-int changeidRSU(string location_list_file, string specifyRsu){
-    string point_lists[4][6];
-    ifstream ifs(location_list_file);
-    if(!ifs){
-        cout << "ファイル読込エラー" << endl;
-    }
-    string str;
-    int row = 0;
-    while(getline(ifs, str)){
-        string token;
-        istringstream stream(str);
-        int clm = 0;
-        while(getline(stream, token, ',')){
-            if ((clm == 1) || (clm == 2)){
-                //point_lists[row][clm] = stod(token);
-                point_lists[row][clm] = token;
-                cout << token << endl;
-            }else{
-                point_lists[row][clm] = token;
-            }
-            clm++;
-        }
-        row++;
-    }
-    ifs.close();
+//     std::vector<std::string> rsulist;
+// 	std::stringstream ss(specifyRsu);
+// 	std::string part;
+// 	while (std::getline(ss, part, ',')) {
+// 		rsulist.push_back(part);
+// 	}
 
-    std::vector<std::string> rsulist;
-	std::stringstream ss(specifyRsu);
-	std::string part;
-	while (std::getline(ss, part, ',')) {
-		rsulist.push_back(part);
-	}
+//     std::vector<std::vector<std::string>> target_rsu_vector;
 
-    std::vector<std::vector<std::string>> target_rsu_vector;
+//     for (size_t i = 0; i < rsulist.size(); ++i){
+//         for (int index = 0; index < 4; ++index){
+//             if (point_lists[index][0] == rsulist[i]){
+//                 std::vector<std::string> target_rsu;
+//                 target_rsu.push_back(point_lists[index][0]);
+//                 target_rsu.push_back(point_lists[index][1]);
+//                 target_rsu.push_back(point_lists[index][2]);
+//                 target_rsu_vector.push_back(target_rsu);
+//             }
+//         }
+//     }
 
-    for (size_t i = 0; i < rsulist.size(); ++i){
-        for (int index = 0; index < 4; ++index){
-            if (point_lists[index][0] == rsulist[i]){
-                std::vector<std::string> target_rsu;
-                target_rsu.push_back(point_lists[index][0]);
-                target_rsu.push_back(point_lists[index][1]);
-                target_rsu.push_back(point_lists[index][2]);
-                target_rsu_vector.push_back(target_rsu);
-            }
-        }
-    }
-
-    // ?string query = dm2util.ReadConfigPath("IS_QUERY", "../../conf/sec_conf/security.conf");
-    string query = readConf("../../conf/sec_conf/security.conf")["IS_QUERY"];
-    cerr << "query : " << query << endl;
+//     // ?string query = dm2util.ReadConfigPath("IS_QUERY", "../../conf/sec_conf/security.conf");
+//     string query = readConf("../../conf/sec_conf/security.conf")["IS_QUERY"];
+//     cerr << "query : " << query << endl;
     
-    string ip = "";
-	string userid = "";
-	string password = "";
-    bool isSecureMode = false;
-	bool isTransportMode = false;
+//     string ip = "";
+// 	string userid = "";
+// 	string password = "";
+//     bool isSecureMode = false;
+// 	bool isTransportMode = false;
 
-    if (!dmr.continuousSelfposQuery(query, ref(recip_rcv_q))) return -1;
 
-    double point_lat = 0.0;
-	double point_lon = 0.0;
-	double query_lat = 0.0;
-	double query_lon = 0.0;
+//     if (!dmr.continuousSelfposQuery(query, ref(recip_rcv_q))) return -1;
+
+//     double point_lat = 0.0;
+// 	double point_lon = 0.0;
+// 	double query_lat = 0.0;
+// 	double query_lon = 0.0;
 	
-	string s = "";
-	Recipient recp;
+// 	string s = "";
+// 	Recipient recp;
 
-	// 離心率を求める
-	double longRad = 6378137.000;// 長半径（赤道半径）
-	double shortRad = 6356752.314245;// 短半径（極半径）
-	double E = std::sqrt((std::pow(longRad, 2) - std::pow(shortRad, 2)) / std::pow(longRad, 2));// 離心率
+// 	// 離心率を求める
+// 	double longRad = 6378137.000;// 長半径（赤道半径）
+// 	double shortRad = 6356752.314245;// 短半径（極半径）
+// 	double E = std::sqrt((std::pow(longRad, 2) - std::pow(shortRad, 2)) / std::pow(longRad, 2));// 離心率
 
-    Recipient reci_data;
-    int i = 0;
-    int pseudonymIndex = 1;
-    bool enterFlag = false;
+//     Recipient reci_data;
+//     int i = 0;
+//     int pseudonymIndex = 1;
+//     bool enterFlag = false;
 
 
 
-    while(true){
-        recip_rcv_q.Pop(reci_data);
-	    //cout << reci_data.rsu_id << endl;
-        //cout << reci_data.cloud_id << endl;
+//     while(true){
+//         recip_rcv_q.Pop(reci_data);
+// 	    //cout << reci_data.rsu_id << endl;
+//         //cout << reci_data.cloud_id << endl;
 
-		query_lat = stod(reci_data.rsu_id) / 10000000;
-		query_lon = stod(reci_data.cloud_id) / 10000000;
+// 		query_lat = stod(reci_data.rsu_id) / 10000000;
+// 		query_lon = stod(reci_data.cloud_id) / 10000000;
         
-        point_lat = stod(target_rsu_vector[i][1]);
-		point_lon = stod(target_rsu_vector[i][2]);
-        double Rx = (point_lat - query_lat) * M_PI / 180.0;// 2点の緯度の差
-        double Ry = (point_lon - query_lon) * M_PI / 180.0;// 2点の経度の差
-        double latAve = ((point_lat + query_lat) * M_PI / 180.0) / 2.0;// 2点の緯度の平均
+//         point_lat = stod(target_rsu_vector[i][1]);
+// 		point_lon = stod(target_rsu_vector[i][2]);
+//         double Rx = (point_lat - query_lat) * M_PI / 180.0;// 2点の緯度の差
+//         double Ry = (point_lon - query_lon) * M_PI / 180.0;// 2点の経度の差
+//         double latAve = ((point_lat + query_lat) * M_PI / 180.0) / 2.0;// 2点の緯度の平均
 
-        double W = std::sqrt(1.0 - std::pow(E, 2) * std::pow(sin(latAve), 2));
+//         double W = std::sqrt(1.0 - std::pow(E, 2) * std::pow(sin(latAve), 2));
 
-        double N = longRad / W;// 卯酉線曲率半径
-        double M = (longRad * (1 - std::pow(E, 2))) / std::pow(W, 3);// 子午線曲率半径
+//         double N = longRad / W;// 卯酉線曲率半径
+//         double M = (longRad * (1 - std::pow(E, 2))) / std::pow(W, 3);// 子午線曲率半径
 
-        // 2点間の距離を求める（単位 m）
-        double distance = std::sqrt(std::pow(Rx * M, 2) + std::pow(Ry * N * cos(latAve), 2));
-        cerr << "location_list ID" << target_rsu_vector[i][0]<< endl;
-        cerr << "distance : " << to_string(distance) << "m" << endl;
+//         // 2点間の距離を求める（単位 m）
+//         double distance = std::sqrt(std::pow(Rx * M, 2) + std::pow(Ry * N * cos(latAve), 2));
+//         cerr << "location_list ID" << target_rsu_vector[i][0]<< endl;
+//         cerr << "distance : " << to_string(distance) << "m" << endl;
 
-        if (enterFlag){
-            // if (distance > 8.0){
-            if(distance > 40.0){
-                pseudonymXML(pseudonymIndex);
-                enterFlag = false;
-                pseudonymIndex++;
-                i++;
-                if (i == target_rsu_vector.size()){
-                    break;
-                }
-            }
-        } else{
-            // if (distance < 5.0){
-            if(distance < 30.0){
-                pseudonymXML(pseudonymIndex);
-                pseudonymIndex++;
-                enterFlag = true;
-            }
-        }
+//         if (enterFlag){
+//             // if (distance > 8.0){
+//             if(distance > 40.0){
+//                 pseudonymXML(pseudonymIndex);
+//                 enterFlag = false;
+//                 pseudonymIndex++;
+//                 i++;
+//                 if (i == target_rsu_vector.size()){
+//                     break;
+//                 }
+//             }
+//         } else{
+//             // if (distance < 5.0){
+//             if(distance < 30.0){
+//                 pseudonymXML(pseudonymIndex);
+//                 pseudonymIndex++;
+//                 enterFlag = true;
+//             }
+//         }
         
-    }
+//     }
 
 
 
-    return 0;
-}
+//     return 0;
+// }
 
 
 int RequestSpecifyCrtificate(unsigned long long src_sid, string location_list_file, string specifyRsu){
@@ -764,39 +771,39 @@ int RecvResponse(){
     }
 }
 
-
-bool pseudonymXML(int index) {
-    struct stat buffer;
-	string pseudonym_list_file = "./pseudonym_list.txt";
-    bool request = (stat(pseudonym_list_file.c_str(), &buffer) == 0);
-    std::string _query;
-    if (request){
-        // 入力ファイルストリームを作成
-        std::ifstream inputFile(pseudonym_list_file.c_str());
-        // ファイルの内容を格納するvector<string>
-        std::vector<std::string> lines;
-        std::string line;
-        // ファイルから1行ずつ読み込み、vectorに追加
-        // std::getline(ストリーム, 文字列) は、ストリームから改行までを読み込み、文字列に格納する
-        while (std::getline(inputFile, line)) {
-            lines.push_back(line);
-        }
-        // ファイルを閉じる
-        inputFile.close();
-        _query = "insert " + lines[index];
-    }else{
-        _query = "insert 9988776655";
-    }
+/* IS連携部 */
+// bool pseudonymXML(int index) {
+//     struct stat buffer;
+// 	string pseudonym_list_file = "./pseudonym_list.txt";
+//     bool request = (stat(pseudonym_list_file.c_str(), &buffer) == 0);
+//     std::string _query;
+//     if (request){
+//         // 入力ファイルストリームを作成
+//         std::ifstream inputFile(pseudonym_list_file.c_str());
+//         // ファイルの内容を格納するvector<string>
+//         std::vector<std::string> lines;
+//         std::string line;
+//         // ファイルから1行ずつ読み込み、vectorに追加
+//         // std::getline(ストリーム, 文字列) は、ストリームから改行までを読み込み、文字列に格納する
+//         while (std::getline(inputFile, line)) {
+//             lines.push_back(line);
+//         }
+//         // ファイルを閉じる
+//         inputFile.close();
+//         _query = "insert " + lines[index];
+//     }else{
+//         _query = "insert 9988776655";
+//     }
     
-    try {
-		if (dmr.changeIDExec(_query) == false) return false;
-	} catch (...) {
-		cerr << "DMとの接続に失敗しました" << endl;
-		return false;
-	}
-    cerr << "changed ID" << endl;
-	return true;
-}
+//     try {
+// 		if (dmr.changeIDExec(_query) == false) return false;
+// 	} catch (...) {
+// 		cerr << "DMとの接続に失敗しました" << endl;
+// 		return false;
+// 	}
+//     cerr << "changed ID" << endl;
+// 	return true;
+// }
 
 
 int GenerateKey(){

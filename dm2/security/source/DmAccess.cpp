@@ -23,6 +23,7 @@ DMAccess::~DMAccess() {
 }
 
 
+/* IS関連部 */
 /**
  * ISとの接続処理
  *
@@ -30,27 +31,27 @@ DMAccess::~DMAccess() {
  * @date	2024/10/04
  *
  */
-bool DMAccess::DMConnect(string ip, string userid, string password, bool isTransportMode, bool isSecureMode) {
-	if (ip != "") _ip = ip;
-	if (userid != "") _userid = userid;
-	if (password != "") _password = password;
-	_isTransportMode = isTransportMode;
-	_isSecureMode = isSecureMode;	
-    int _port = 9001;
-    if (isSecureMode) _port = 11001;
-	try {
-		_DMcon = DmManager::getDBConnection(_ip, _port, _userid, _password, isTransportMode);
-	} catch (ConnectionFailedException) {
-		cerr << "DM2.0 の DBシステム(IS)を起動して下さい" << endl;
-		cerr << "IP:" << _ip << ",UserID:" << _userid << endl;
-		return false;
-	} catch (...) {
-		cerr << "[DM2.0 接続エラー] ";
-		cerr << "IP:" << _ip << ",UserID:" << _userid << endl;
-		return false;
-	}
-	return true;
-}
+// bool DMAccess::DMConnect(string ip, string userid, string password, bool isTransportMode, bool isSecureMode) {
+// 	if (ip != "") _ip = ip;
+// 	if (userid != "") _userid = userid;
+// 	if (password != "") _password = password;
+// 	_isTransportMode = isTransportMode;
+// 	_isSecureMode = isSecureMode;	
+//     int _port = 9001;
+//     if (isSecureMode) _port = 11001;
+// 	try {
+// 		_DMcon = DmManager::getDBConnection(_ip, _port, _userid, _password, isTransportMode);
+// 	} catch (ConnectionFailedException) {
+// 		cerr << "DM2.0 の DBシステム(IS)を起動して下さい" << endl;
+// 		cerr << "IP:" << _ip << ",UserID:" << _userid << endl;
+// 		return false;
+// 	} catch (...) {
+// 		cerr << "[DM2.0 接続エラー] ";
+// 		cerr << "IP:" << _ip << ",UserID:" << _userid << endl;
+// 		return false;
+// 	}
+// 	return true;
+// }
 
 
 /**
@@ -77,26 +78,27 @@ void DMAccess::DMReconnect(void) {
 	_DMcon->reconnect();
 }
 
+/* IS連携部 */
 // XML実行
-bool DMAccess::changeIDExec(string _queryStr) {
-	string _query = _queryStr;
+// bool DMAccess::changeIDExec(string _queryStr) {
+// 	string _query = _queryStr;
 
-	ResultSet rs;
-	try {
-		rs = _DMcon->changeid(_query);
-	} catch (ConnectionFailedException const&) {
-		cerr << "[" << __func__ << "] Connection Failed." << endl;
-		return false;
-	} catch (SQLException const&) {
-		cerr << "[" << __func__ << "] Query is wrong." << endl;
-		return true;
-	} catch (...) {
-		cerr << "[" << __func__ << "] unexpected error." << endl;
-		return false;
-	}
+// 	ResultSet rs;
+// 	try {
+// 		rs = _DMcon->changeid(_query);
+// 	} catch (ConnectionFailedException const&) {
+// 		cerr << "[" << __func__ << "] Connection Failed." << endl;
+// 		return false;
+// 	} catch (SQLException const&) {
+// 		cerr << "[" << __func__ << "] Query is wrong." << endl;
+// 		return true;
+// 	} catch (...) {
+// 		cerr << "[" << __func__ << "] unexpected error." << endl;
+// 		return false;
+// 	}
 
-	return true;
-}
+// 	return true;
+// }
 
 
 /**
