@@ -1,11 +1,31 @@
 #include "NwSender.h"
 //#include "CsModule.h"
 #include "SidManagement.h"
+#include <memory>
+#include <unordered_map>
 
 using namespace std;
 using namespace CS;
 using namespace log4cxx;
 Socket dm2socket;
+
+namespace {
+	// 送信スレッド内でポートは固定。解決結果は再解決またはリスト更新まで所有する。
+	struct UdpDestination {
+		unique_ptr<addrinfo, decltype(&freeaddrinfo)> address{nullptr, freeaddrinfo};
+		int remaining = 0;
+
+		const addrinfo* resolve(const string& port, const string& host, int interval) {
+			if (!address || (interval > 0 && remaining == 0)) {
+				address.reset(UdpNwClient::Resolve(port, host));
+				remaining = interval > 0 ? interval - 1 : 0;
+			} else if (interval > 0) {
+				--remaining;
+			}
+			return address.get();
+		}
+	};
+}
 
 /**
  * @fn		NwSender::NwSender()
@@ -167,6 +187,9 @@ void NwSender::sender(const NwSender* param, const string confDirPath)
 	LOG4CXX_DEBUG(me->logger, interface_name + " " + "start");
 	string udp_port_number = me->settings.udp_port_numbers[me->setting_num];
 	string ip_address = "";
+	const int interval = socket_type == 0 ? me->settings.udp_resolve_intervals[me->setting_num] : 1;
+	unordered_map<string, UdpDestination> destinations;
+	UdpDestination current;
 
  	addrinfo res_addr_first_;
 	me->sidManagement.init(sid2ipFileName);
@@ -197,6 +220,7 @@ void NwSender::sender(const NwSender* param, const string confDirPath)
 			if(me->settings.isFlagTrue(me->setting_num))
 			{
 				me->sidManagement.init(sid2ipFileName); // IPアドレスリストの更新
+				destinations.clear();
 				me->settings.resetFlag(me->setting_num);
 				LOG4CXX_INFO(me->logger, "IP LIST Changed NwSender Thread No." + std::to_string(me->setting_num) + ", Socket Type:" + std::to_string(socket_type) + ", Dtls SID:" + std::to_string(me->settings.dtls_dest_sids[me->setting_num]));
 				errOutput = true;
@@ -221,9 +245,15 @@ void NwSender::sender(const NwSender* param, const string confDirPath)
 
 			// キューを受け取ったタイミングで送り先へ接続を行う
 			switch(socket_type) {
-				case 0:
-					res_addr_first_ = ((UdpNwClient*)(me->client))->Init(udp_port_number, ip_address, socket_priority);
+				case 0: {
+					// 毎回解決する場合は宛先別のエントリを作成しない。
+					auto& destination = interval == 1 ? current : destinations[ip_address];
+					const addrinfo* address = destination.resolve(udp_port_number, ip_address, interval);
+					if (!address) continue; // 古いIPには送らず、次の送信時に再解決する
+					res_addr_first_ = *address;
+					static_cast<UdpNwClient*>(me->client)->InitResolved(*address, socket_priority);
 					break;
+				}
 				case 10:
 				case 11:
 					res_addr_first_ = ((UdpNwClient*)(me->client))->Init_path(udp_port_number, ip_address, confDirPath);
