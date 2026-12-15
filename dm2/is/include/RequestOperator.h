@@ -38,6 +38,8 @@ namespace IS {
 		*/
 		unsigned long long requestVehicleSID = 0;
 		unsigned long long dstSID = 0;
+		bool destinationIsOwn = false;
+		bool requestFromLocalVehicle = false;
 		string streamName = "";
 		string operatorTreeXML = "";
 		int range = 0;
@@ -55,8 +57,8 @@ namespace IS {
 		RequestOperator(unsigned int mngId, unsigned int dstSID, string operatorTreeXML);
 		RequestOperator(unsigned int mngId, unsigned int dstSID, string operatorTreeXML, unsigned int requestVehicleSID, int range, unsigned int receptionMngId, unsigned int receptionEdgeId, const string &edgeSIDListStr);
 		*/
-		RequestOperator(unsigned int mngId, unsigned long long dstSID, string operatorTreeXML);
-		RequestOperator(unsigned int mngId, unsigned long long dstSID, string operatorTreeXML, unsigned long long requestVehicleSID, int range, unsigned int receptionMngId, unsigned long long receptionEdgeId, const string &edgeSIDListStr);
+		RequestOperator(unsigned int mngId, unsigned long long dstSID, string operatorTreeXML, bool own = false);
+		RequestOperator(unsigned int mngId, unsigned long long dstSID, string operatorTreeXML, unsigned long long requestVehicleSID, int range, unsigned int receptionMngId, unsigned long long receptionEdgeId, const string &edgeSIDListStr, bool own = false, bool localVehicle = false);
 		virtual ~RequestOperator();
 
 		/*

@@ -6,10 +6,6 @@
 using namespace std;
 
 namespace IS {
-	void Settings::setMyStationID(string my_sid)
-	{
-		this->settingMap["MY_STATION_ID"] = my_sid;
-	}
 	/**
 	* 不変的な初期設定値を設定ファイルからロードする
 	*
@@ -24,8 +20,7 @@ namespace IS {
 
 		// ******************** dm2.conf ******************** //
 		// 自身のStationID
-		//this->settingMap.insert(std::pair<string, string>("MY_STATION_ID", util.ReadConfigFile("MY_STATION_ID", CONF_FILE)));
-		this->settingMap.insert(std::pair<string, string>("MY_STATION_ID", readConfigFile("MY_STATION_ID", CONF_FILE_CS)));
+		setMyStationID(stoull(readConfigFile("MY_STATION_ID", CONF_FILE_CS)));
 
 		// CSのIPアドレス
 		this->settingMap.insert(std::pair<string, string>("CS_IP_ADDRESS", readConfigFile("CS_IP_ADDRESS", CONF_FILE_CS, false)));
@@ -225,6 +220,7 @@ namespace IS {
 	string Settings::getParameter(const string &key)
 	{
 		try {
+			if (key == "MY_STATION_ID") return to_string(getMyStationID());
 			return this->settingMap.at(key);
 		}
 		catch (const std::out_of_range &) {
@@ -244,6 +240,7 @@ namespace IS {
 	*/
 	void Settings::setParameter(const string &key, const string &value)
 	{
+		if (key == "MY_STATION_ID") return; // Only startup and SEC_IS_FD may set the SID.
 		this->settingMap[key] = value;
 	}
 	/**

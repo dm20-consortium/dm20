@@ -76,7 +76,7 @@ namespace IS {
 		unsigned long long estimatingLaneIdByUsingCache(const Schema &schema, Tuple tuple);
 		vector<string> getTupleHash(const string &xmlTuples);
 		vector<string> getTupleHash(const vector<Tuple> &tuples);
-		void complementTuples(const string &tableName, const Schema &schema, vector<Tuple> &tuples, const string &user, const string &ip_addr, const vector<string> &tupleHashes, const bool callDmi);
+		void complementTuples(const string &tableName, const Schema &schema, vector<Tuple> &tuples, const string &user, const string &ip_addr, const vector<string> &tupleHashes, const bool callDmi, bool overwriteSid = false);
 		void recvDataToTuples(const RecvData &data, vector<Tuple> &tuples, Schema &schema, string &tableName, const bool &fromApl);
 		void recvDataToTuples(const string &schema_name, const string &payload, vector<Tuple> &tuples, Schema &schema, string &tableName, const bool &payloadCheck);
 	public:
@@ -94,7 +94,7 @@ namespace IS {
 		bool removeQueue(const string &tableName);
 		void addQueueProc(const RecvData &data, const string &user);
 		void addQueueProc(const RecvData &data);
-		void addQueueProc(vector<Tuple> tuples, string &ip_addr, const string &user);
+		void addQueueProc(vector<Tuple> tuples, string &ip_addr, const string &user, bool overwriteSid = false);
 		void addTuple(const Schema &schema, const vector<Tuple> &tuples);
 		void addQueueListener(const string &streamName, Operator* ope);
 		void removeQueueListener(const string &streamName, Operator* ope);

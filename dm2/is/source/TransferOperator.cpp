@@ -20,10 +20,11 @@ namespace IS {
 	 */
 
 	//TransferOperator::TransferOperator(unsigned int mngId, int dstSID, string streamName, int retry, int lifeTime)
-	TransferOperator::TransferOperator(unsigned int mngId, unsigned long long dstSID, string streamName, int retry, int lifeTime)
+	TransferOperator::TransferOperator(unsigned int mngId, unsigned long long dstSID, string streamName, int retry, int lifeTime, bool own)
 	{
 		this->type = MyName + "_MNGID:" + std::to_string(mngId);
 		this->dstSID = dstSID;
+		this->destinationIsOwn = own;
 		this->streamName = streamName;
 		this->mngId = mngId;
 		this->retry = retry;
@@ -191,8 +192,9 @@ namespace IS {
 			return false;
 		}
 
-		//自身のStationIDの読込(dm2.confから読み込む)
-		string mySid = settings.getParameter("MY_STATION_ID");
+		//送信ごとに現在のSIDを取得する
+		const auto sourceSid = settings.getMyStationID();
+		const auto destinationSid = destinationIsOwn ? sourceSid : dstSID;
 		string cs_ip = settings.getParameter("CS_IP_ADDRESS");
 		string cs_port = settings.getParameter("CS_PORT_NUMBER");
 
@@ -228,9 +230,9 @@ namespace IS {
 				}
 			}
 		}
-		buf.header.dst_station_id = dstSID;
+		buf.header.dst_station_id = destinationSid;
 		try {
-			buf.header.src_station_id = stoull(mySid);
+			buf.header.src_station_id = sourceSid;
 
 			// 自身が車両のDBである場合はレーンIDを付与する
 			if (settings.getSIDType() == Settings::SID_TYPE::CAR) {

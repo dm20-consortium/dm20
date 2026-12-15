@@ -2,6 +2,7 @@
 #include "QueryReceiver.h"
 #include "StreamReceiver.h"
 #include "Settings.h"
+#include "StationIdReceiver.h"
 #include "SessionManager.h"
 #include "LocationManager.h"
 #include "CAMReceiver.h"
@@ -33,7 +34,6 @@ volatile std::sig_atomic_t gSignalStatus;
 void signal_handler(int signal)
 {
 	gSignalStatus = signal;
-	logger->info("Signal received. sigNum:" + std::to_string(signal));
 }
 
 void notice_function(const char *message, ...){ printf("%s", message); } // 依存ライブラリの出力用関数
@@ -69,7 +69,6 @@ int main(int argc, char* argv[])
 int isProc(int argc, char* argv[])
 {	
 	std::signal(SIGINT, signal_handler);
-	//std::signal(SIGTERM, signal_handler);
 	//std::signal(SIGABRT, signal_handler);
 	std::signal(SIGKILL, signal_handler);
 
@@ -197,7 +196,7 @@ int isProc(int argc, char* argv[])
 		PropertyConfigurator::configure(settings.getConfigDirectory() + settings.CONF_FILE_LOG);
 		// 初期設定のロード (DBから設定済みの場合はコールしない)
 		if (confDirPathFromDB == "") settings.initSettings();
-		if (my_sid != "") settings.setMyStationID(my_sid);
+		if (my_sid != "") settings.setMyStationID(stoull(my_sid));
 		// Xercesの初期化
 		//isp.init();
 		if (compress_flg != "") {
@@ -282,13 +281,12 @@ int isProc(int argc, char* argv[])
 #endif
     if (pbDmiCtrl != nullptr) pbDmiCtrl->start();
 
+		std::signal(SIGTERM, signal_handler);
+		IS::StationIdReceiver sidReceiver(settings.getConfigDirectory());
 		logger->info("===== DM2.0PF DB SYSTEM START =====");
 		logger->debug("Please Ctl+c or kill command to finish DB system.");
-		while (true)
-		{
-			if (gSignalStatus != 0) break;
-			sleep(2);
-		}
+		while (gSignalStatus == 0) sidReceiver.waitForRequest();
+		logger->info("Signal received. sigNum:" + std::to_string(gSignalStatus));
 	}
 	catch (std::bad_alloc& e) {
 		string what(e.what());

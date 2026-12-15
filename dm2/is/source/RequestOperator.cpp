@@ -19,10 +19,11 @@ namespace IS {
 	 */
 
 	//RequestOperator::RequestOperator(unsigned int mngId, unsigned int dstSID, string operatorTreeXML)
-	RequestOperator::RequestOperator(unsigned int mngId, unsigned long long dstSID, string operatorTreeXML)
+	RequestOperator::RequestOperator(unsigned int mngId, unsigned long long dstSID, string operatorTreeXML, bool own)
 	{
 		this->type = MyName + "_MNGID:" + std::to_string(mngId);
 		this->dstSID = dstSID;
+		this->destinationIsOwn = own;
 		this->operatorTreeXML = operatorTreeXML;
 		this->mngId = mngId;
 		this->argument.append(" DST_ID:" + to_string(dstSID));
@@ -47,19 +48,21 @@ namespace IS {
 	*/
 
 	//RequestOperator::RequestOperator(unsigned int mngId, unsigned int dstSID, string operatorTreeXML, unsigned int requestVehicleSID, int range, unsigned int receptionMngId, unsigned int receptionEdgeId, const string &edgeSIDListStr)
-	RequestOperator::RequestOperator(unsigned int mngId, unsigned long long dstSID, string operatorTreeXML, unsigned long long requestVehicleSID, int range, unsigned int receptionMngId, unsigned long long receptionEdgeId, const string &edgeSIDListStr)
+	RequestOperator::RequestOperator(unsigned int mngId, unsigned long long dstSID, string operatorTreeXML, unsigned long long requestVehicleSID, int range, unsigned int receptionMngId, unsigned long long receptionEdgeId, const string &edgeSIDListStr, bool own, bool localVehicle)
 	{
 		this->type = MyName + "_MNGID:" + std::to_string(mngId);
 		this->mngId = mngId;
 		this->dstSID = dstSID;
+		this->destinationIsOwn = own;
 		this->operatorTreeXML = operatorTreeXML;
+		this->requestFromLocalVehicle = localVehicle;
 		this->requestVehicleSID = requestVehicleSID;
 		this->range = range;
 		this->receptionMngId = receptionMngId;
 		this->receptionEdgeId = receptionEdgeId;
 		this->edgeSIDListStr = edgeSIDListStr;
 		this->argument.append(" DST_ID:" + to_string(dstSID));
-		this->argument.append(" REQUEST (VEHICLE_ID:" + to_string(requestVehicleSID) + " RANGE:" + to_string(range) + ")");
+		this->argument.append(" REQUEST (VEHICLE_ID:" + to_string(localVehicle ? settings.getMyStationID() : requestVehicleSID) + " RANGE:" + to_string(range) + ")");
 		this->argument.append(" RECEPTION (EDGE_ID:" + to_string(receptionEdgeId) + " MNGID:" + to_string(receptionMngId) + ")");
 		this->argument.append(" TRAN_ID_LIST:" + edgeSIDListStr);
 		this->argument.append(" OP_TREE:" + operatorTreeXML);
@@ -127,24 +130,21 @@ namespace IS {
 		// DEBUG 与えられたタプル情報の出力
 		printInputInfos(ts, this->argument);
 
-		//自身のStationIDの読込(dm2.confから読み込む)
-		string mySid = settings.getParameter("MY_STATION_ID");
+		//送信ごとに現在のSIDを取得する
+		const auto sourceSid = settings.getMyStationID();
+		const auto destinationSid = destinationIsOwn ? sourceSid : dstSID;
+		string mySid = to_string(sourceSid);
 
 		// 「own」を自身のSIDに置換する
-		stringUtil.replaceAll(this->operatorTreeXML, "own", mySid);
+		string requestXML = this->operatorTreeXML;
+		stringUtil.replaceAll(requestXML, "own", mySid);
 
 		UdpSendInterface udpsendinterface;
 		udpsendinterface.Init(fdDirPath + FD_IStoCS);
 		struct send_message buf;
 
-		try {
-			//buf.header.src_station_id = stoi(mySid);
-			buf.header.src_station_id = stoull(mySid);
-		}
-		catch (const std::invalid_argument& ) {
-			logger->error("[" + this->type + "] LINE:" + std::to_string(__LINE__) + " stoi エラー");
-		}
-		buf.header.dst_station_id = dstSID;
+		buf.header.src_station_id = sourceSid;
+		buf.header.dst_station_id = destinationSid;
 
 		// 自身が車両のDBである場合はレーンIDを付与する
 		if (settings.getSIDType() == Settings::SID_TYPE::CAR) {
@@ -182,12 +182,12 @@ namespace IS {
 		//int realLength = 0;	// 分割ヘッダなしの電文長
 		if (exit_flag == false) {
 			// クエリ転送の電文を生成
-			//realLength = isp.createOperatorTreeXMLList(mySid, std::to_string(dstSID), this->operatorTreeXML, this->mngId, IPv4_UDP_MAX_BYTE, retXMLList);
-			isp.createOperatorTreeXML(mySid, std::to_string(dstSID), this->operatorTreeXML, this->mngId, this->requestVehicleSID, this->range, this->receptionMngId, this->receptionEdgeId, this->edgeSIDListStr, retXML);
+			//realLength = isp.createOperatorTreeXMLList(mySid, std::to_string(destinationSid), this->operatorTreeXML, this->mngId, IPv4_UDP_MAX_BYTE, retXMLList);
+			isp.createOperatorTreeXML(mySid, std::to_string(destinationSid), requestXML, this->mngId, requestFromLocalVehicle ? sourceSid : requestVehicleSID, this->range, this->receptionMngId, this->receptionEdgeId, this->edgeSIDListStr, retXML);
 		}
 		else {
 			//realLength = isp.createCancelXMLList(this->requestedMngId, IPv4_UDP_MAX_BYTE, retXMLList);
-			isp.createCancelXML(this->requestedMngId, this->receptionEdgeId, stoi(mySid), retXML);
+			isp.createCancelXML(this->requestedMngId, this->receptionEdgeId, sourceSid, retXML);
 		}
 		isp.finalize();
 
@@ -234,7 +234,7 @@ namespace IS {
 	//bool RequestOperator::setRequestedMngId(unsigned int destId, unsigned int mngId, unsigned int senderId)
 	bool RequestOperator::setRequestedMngId(unsigned long long destId, unsigned int mngId, unsigned long long senderId)
 	{
-		if (this->dstSID == destId) {
+		if (getDestSID() == destId) {
 			this->requestedMngId = mngId;
 			if (settings.getSIDType() == Settings::SID_TYPE::CAR) {
 				// 車両の場合のみ受け付けたエッジのSIDが不明のため保持する(車両以外の場合は受付エッジSIDは既知のためコンストラクタ初期値をそのまま利用する)
@@ -257,8 +257,9 @@ namespace IS {
 	//void RequestOperator::setCancellationRange(const unsigned int senderId)
 	void RequestOperator::setCancellationRange(const unsigned long long senderId)
 	{
-		if (this->requestVehicleSID != senderId) {
-			logger->debug("[setCancellationRange] Only execute own cancel process. requestVehicleSID:" + to_string(requestVehicleSID) + " cancelRequestSenderID:" + to_string(senderId));
+		const auto vehicle = requestFromLocalVehicle ? settings.getMyStationID() : requestVehicleSID;
+		if (vehicle != senderId) {
+			logger->debug("[setCancellationRange] Only execute own cancel process. requestVehicleSID:" + to_string(vehicle) + " cancelRequestSenderID:" + to_string(senderId));
 			// 依頼元SIDが要求車両SIDでない場合はLocationManagerによる車両移動に伴うキャンセルのため
 			// 本RequestOperatorが依頼した依頼先へのキャンセル要求は伝播させない
 			this->requestedMngId = 0;
@@ -276,6 +277,6 @@ namespace IS {
 	//unsigned int RequestOperator::getDestSID()
 	unsigned long long RequestOperator::getDestSID()
 	{
-		return dstSID;
+		return destinationIsOwn ? settings.getMyStationID() : dstSID;
 	}
 }

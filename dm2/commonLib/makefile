@@ -13,6 +13,7 @@ SRC_DIR_IF = source/dm2SocketInterface
 LIBDIR_LOCAL = lib
 
 IF_SOURCES = \
+	$(SRC_DIR_IF)/StationIdChange.cpp \
 	$(SRC_DIR_IF)/UdpReceiveInterface.cpp \
 	$(SRC_DIR_IF)/UdpSendInterface.cpp
 

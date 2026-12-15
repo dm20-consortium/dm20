@@ -279,11 +279,12 @@ namespace IS {
 		// 車両はエッジではこのクエリ番号しか稼動していないように見えるが
 		// 移動先にて同じ転送クエリをそれぞれ別エッジのクエリ管理番号体系で展開しないといけないため、
 		// 最寄エッジで払い出したクエリ管理番号で全エッジ共通で削除出来るように受付クエリ管理番号を設けた
+		const auto localSid = settings.getMyStationID();
 		if (destId == 0) {
 			receptionMngId = mngId;
 			requestVehicleId = senderId;
 			//receptionEdgeId = stoi(settings.getParameter("MY_STATION_ID"));
-			receptionEdgeId = stoull(settings.getParameter("MY_STATION_ID"));
+			receptionEdgeId = localSid;
 		}
 		mngKey = to_string(receptionEdgeId) + "_" + to_string(receptionMngId);
 		unsigned int cancelMngId = 0;
@@ -296,11 +297,11 @@ namespace IS {
 		}
 		PosMng posMng(parseResult, range, requestVehicleId, receptionMngId, receptionEdgeId);
 
-		if (edgeSIDsStr.length() == 0) edgeSIDsStr.append(settings.getParameter("MY_STATION_ID"));
+		if (edgeSIDsStr.length() == 0) edgeSIDsStr.append(to_string(localSid));
 		for (string edgeSID : stringUtil.split(edgeSIDsStr, ",")) {
 			PosMng::TranInfo tranInfo;
-			tranInfo.edgeSID = stoi(edgeSID);
-			if (edgeSID == settings.getParameter("MY_STATION_ID")) {
+			tranInfo.edgeSID = stoull(edgeSID);
+			if (tranInfo.edgeSID == localSid) {
 				tranInfo.mngID = mngId;
 			}
 			else {
@@ -327,7 +328,7 @@ namespace IS {
 				edgeSIDListStr.append(to_string(itr->first));
 			}
 			for (auto itr = edgeSIDmap.begin(); itr != edgeSIDmap.end(); ++itr) {
-				if (itr->first != static_cast<unsigned int>(stoi(settings.getParameter("MY_STATION_ID")))) {
+				if (itr->first != localSid) {
 					PosMng::TranInfo tranInfo;
 					tranInfo.edgeSID = itr->first;
 					tranInfo.mngID = 0;		// まだ不明なため0で登録
@@ -1186,10 +1187,11 @@ XMLString::release(&ln);
 			string streamName = "";
 			string operatorTreeXML = "";
 			stringUtil.split(parameterStr, ",", paramList);
+			const bool own = !paramList.empty() && strcasecmp(paramList[0].c_str(), "own") == 0;
 
 			// 宛先SID (TODO:本来はクエリパーサがどこに対して依頼するかを把握すべき。将来的にはパーサ側でSID変換をする想定)
 			if (paramList.size() > 0) {
-				if (strcasecmp(paramList.at(0).c_str(), "own") == 0) {
+				if (own) {
 					destId = settings.getParameter("MY_STATION_ID");
 				}
 				else if (strcasecmp(paramList.at(0).c_str(),"nearby") == 0) {
@@ -1225,7 +1227,7 @@ XMLString::release(&ln);
 
 			try {
 				//ope = new TransferOperator(this->mngId, std::stoi(destId), streamName, retry, lifeTime);
-				ope = new TransferOperator(this->mngId, std::stoull(destId), streamName, retry, lifeTime);
+				ope = new TransferOperator(this->mngId, std::stoull(destId), streamName, retry, lifeTime, own);
 			}
 			catch (...) {
 				logger->error("LINE:" + std::to_string(__LINE__) + " stoi エラー destId:" + destId);
@@ -1290,6 +1292,7 @@ XMLString::release(&ln);
 			string streamName = "";
 			string operatorTreeXML = "";
 			stringUtil.split(parameterStr, ",", paramList);
+			const bool own = !paramList.empty() && strcasecmp(paramList[0].c_str(), "own") == 0;
 
 			// 宛先SID (TODO:本来はクエリパーサがどこに対して依頼するかを把握すべき。将来的にはパーサ側でSID変換をする想定)
 			if (paramList.size() > 0) {
@@ -1301,7 +1304,7 @@ XMLString::release(&ln);
 					destId = settings.getParameter("CLOUD_STATION_ID");
 
 				}
-				else if (strcasecmp(paramList.at(0).c_str(), "own") == 0) {
+				else if (own) {
 					//自身のStationIDの読込(dm2.confから読み込む)
 					destId = settings.getParameter("MY_STATION_ID");
 				}
@@ -1350,13 +1353,11 @@ XMLString::release(&ln);
 			vector<TupleSet> ts;
 			ts.push_back(tupleset);
 			try {
-				if (paramList.size() <= 2) 
-					//ope = new RequestOperator(this->mngId, std::stoi(destId), operatorTreeXML);
-					ope = new RequestOperator(this->mngId, std::stoull(destId), operatorTreeXML);
-				else {
+				if (paramList.size() <= 2) {
+					ope = new RequestOperator(this->mngId, std::stoull(destId), operatorTreeXML, own);
+				} else {
 					// データ取得要求範囲指定(受付時の情報や連携先の情報(第6～8引数)はエッジにて判断されるため、クエリ解析者(車両IS想定)は0 or 空文字指定)
-					//ope = new RequestOperator(this->mngId, std::stoi(destId), operatorTreeXML, stoi(settings.getParameter("MY_STATION_ID")), stoi(paramList.at(2)), 0, 0, "");
-					ope = new RequestOperator(this->mngId, std::stoull(destId), operatorTreeXML, stoi(settings.getParameter("MY_STATION_ID")), stoi(paramList.at(2)), 0, 0, "");
+					ope = new RequestOperator(this->mngId, std::stoull(destId), operatorTreeXML, 0, stoi(paramList.at(2)), 0, 0, "", own, /*localVehicle=*/true);
 				}
 			}
 			catch (...) {

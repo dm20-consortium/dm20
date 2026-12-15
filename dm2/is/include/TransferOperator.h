@@ -38,6 +38,7 @@ namespace IS {
 
 		string fdDirPath = "";
 		unsigned long long dstSID = 0;
+		bool destinationIsOwn = false;
 		unsigned long long reqDstSID = 0;
 		string streamName = "";
 		unsigned int requestedMngId = 0;
@@ -61,7 +62,7 @@ namespace IS {
 
 		void initialize();
 	public:
-		TransferOperator(unsigned int mngId, unsigned long long dstSID, string streamName, int retry, int lifeTime);
+		TransferOperator(unsigned int mngId, unsigned long long dstSID, string streamName, int retry, int lifeTime, bool own = false);
 		TransferOperator(unsigned int mngId, unsigned long long dstSID, unsigned long long reqDestId, unsigned int requestedMngId, int retry, int lifeTime);
 		TransferOperator(unsigned int mngId, unsigned long long dstSID, unsigned long long reqDestId, unsigned int requestedMngId, int retry, int lifeTime, IS::ErrorCode code);
 		TransferOperator(unsigned long long dstSID, int retry, int lifeTime);

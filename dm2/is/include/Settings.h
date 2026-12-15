@@ -5,6 +5,7 @@
 #include "is/DmUtil.h"
 #include "is/StringUtil.h"
 
+#include <atomic>
 #include <string>
 #include <vector>
 #include <log4cxx/logger.h>
@@ -34,6 +35,7 @@ namespace IS {
 		Settings() = default;
 		~Settings() = default;
 		StringUtil stringUtil;
+		std::atomic<unsigned long long> stationId{0};
 
 		std::unordered_map<string, string> settingMap;
 
@@ -81,7 +83,8 @@ namespace IS {
 		string getConfigDirectory();
 		string getFDDirectory();
 		void setConfigDirectory(const string &dirname);
-		void setMyStationID(string my_sid);
+		unsigned long long getMyStationID() const { return stationId.load(); }
+		void setMyStationID(unsigned long long sid) { stationId.store(sid); }
 		bool IsFileExist(const std::string& name);
 		//bool execCmd(const char* cmd, std::string& stdOut, int& exitCode);
 	};

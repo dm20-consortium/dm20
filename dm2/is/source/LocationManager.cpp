@@ -186,8 +186,7 @@ namespace IS {
 			pthread_mutex_lock(&P_MAP_MTX);
 			for (PosMng::TranInfo tranInfo : p_mp.at(vehicleSID).Info.at(mngKey).tranInfoList)
 			{
-				//if (tranInfo.edgeSID == static_cast<unsigned int>(stoi(settings.getParameter("MY_STATION_ID")))) {
-				if (tranInfo.edgeSID == static_cast<unsigned long long>(stoull(settings.getParameter("MY_STATION_ID")))) {
+				if (tranInfo.edgeSID == settings.getMyStationID()) {
 					myMngId = tranInfo.mngID;
 					break;
 				}
@@ -449,7 +448,7 @@ namespace IS {
 			if (i->second.Info.count(mngKey) != 0) {
 				for (PosMng::TranInfo tranInfo : i->second.Info.at(mngKey).tranInfoList)
 				{
-					if (tranInfo.edgeSID == static_cast<unsigned int>(stoi(settings.getParameter("MY_STATION_ID")))) mngId = tranInfo.mngID;
+					if (tranInfo.edgeSID == settings.getMyStationID()) mngId = tranInfo.mngID;
 				}
 				ret = true;
 			}
@@ -477,8 +476,7 @@ namespace IS {
 		if (p_mp.count(vehicleSID) != 0 && p_mp.at(vehicleSID).Info.count(mngKey) != 0) {
 			for (PosMng::TranInfo tranInfo : p_mp.at(vehicleSID).Info.at(mngKey).tranInfoList)
 			{
-				//if (tranInfo.edgeSID == static_cast<unsigned int>(stoi(settings.getParameter("MY_STATION_ID")))) mngId = tranInfo.mngID;
-				if (tranInfo.edgeSID == static_cast<unsigned long long>(stoull(settings.getParameter("MY_STATION_ID")))) mngId = tranInfo.mngID;
+				if (tranInfo.edgeSID == settings.getMyStationID()) mngId = tranInfo.mngID;
 			}
 			ret = true;
 		}
@@ -651,8 +649,7 @@ namespace IS {
 						//logger->debug("[checkOutOfAreaProc] <before> tranInfoList.size:" + to_string(itr->second.tranInfoList.size()));
 						for (auto tranItr = itr->second.tranInfoList.begin(); tranItr != itr->second.tranInfoList.end();) {
 							PosMng::TranInfo tranInfo = *tranItr;
-							//if (tranInfo.edgeSID != static_cast<unsigned int>(stoi(settings.getParameter("MY_STATION_ID")))) {
-							if (tranInfo.edgeSID != static_cast<unsigned long long>(stoull(settings.getParameter("MY_STATION_ID")))) {
+							if (tranInfo.edgeSID != settings.getMyStationID()) {
 								tranItr = itr->second.tranInfoList.erase(tranItr);
 								removeEdgeSIDList.push_back(tranInfo.edgeSID);
 							}

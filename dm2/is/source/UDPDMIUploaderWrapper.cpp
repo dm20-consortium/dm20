@@ -116,7 +116,7 @@ namespace IS {
      */
     void UDPDMIUploaderWrapper::eventCallback(std::vector<Tuple> &tuples) {
         IS::QueueManager &QM = IS::QueueManager::get_instance();
-        QM.addQueueProc(tuples, ipAddr, userName);
+        QM.addQueueProc(tuples, ipAddr, userName, /*overwriteSid=*/true);
     }
 
     /**

@@ -512,7 +512,7 @@ namespace IS {
 	* @param	data	受信データ
 	* @param	user	ユーザ名
 	*/
-	void QueueManager::addQueueProc(vector<Tuple> tuples, string &ip_addr, const string &user)
+	void QueueManager::addQueueProc(vector<Tuple> tuples, string &ip_addr, const string &user, bool overwriteSid)
 	{
 		if (tuples.size() == 0) return;
 		string tableName = tuples.at(0).getTableName();
@@ -526,7 +526,7 @@ namespace IS {
 		getSchema(tableName, schema);
 		vector<string> tupleHashes = getTupleHash(tuples);
 		// タプルに管理者属性を追加、必要ならSID等の補完を行う。
-		complementTuples(tableName, schema, tuples, user, ip_addr, tupleHashes, true);
+		complementTuples(tableName, schema, tuples, user, ip_addr, tupleHashes, true, overwriteSid);
 		
 		// Queueオブジェクトの取得
 		try {
@@ -551,12 +551,13 @@ namespace IS {
 	* @param	tupleHashes	タプルのハッシュ
 	* @param	callDmi		DMIからのコール
 	*/
-	void QueueManager::complementTuples(const string &tableName, const Schema &schema, vector<Tuple> &tuples, const string &user, const string &ip_addr, const vector<string> &tupleHashes, const bool callDmi)
+	void QueueManager::complementTuples(const string &tableName, const Schema &schema, vector<Tuple> &tuples, const string &user, const string &ip_addr, const vector<string> &tupleHashes, const bool callDmi, bool overwriteSid)
 	{
 		int userIdx = schema.getAttributeIdx(Schema::COL_USERID);
 		int ipIdx   = schema.getAttributeIdx(Schema::COL_IPADDR);
 		int hashIdx = schema.getAttributeIdx(Schema::COL_HASH);
 		int sidIdx = tableSidIdxMap[tableName];
+		const auto sid = settings.getMyStationID(); // One snapshot per batch.
 		int laneIdIdx = tableLaneIdIdxMap[tableName];
 		int pathVidIdx = pathPlanVidIdxMap[tableName];
 		bool setHash = false;
@@ -569,7 +570,10 @@ namespace IS {
 			if (setHash) tuples.at(i).setValue(hashIdx, tupleHashes[i], 0, false);
 
 			// SID補完
-			if (sidIdx != -1) tuples.at(i).updateValueIf(sidIdx, 0, stoull(settings.getParameter("MY_STATION_ID")));
+			if (sidIdx != -1) {
+				if (overwriteSid) tuples.at(i).updateValueByIdx(sidIdx, sid);
+				else tuples.at(i).updateValueIf(sidIdx, 0, sid);
+			}
 			// レーンID補完のための経路作成
 			if (pathVidIdx != -1) makeVidPath(tuples.at(i), i, pathVidIdx, pathPlanLaneIdxMap[tableName]);
 			// レーンID補完
