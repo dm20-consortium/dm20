@@ -115,3 +115,9 @@ __pycache__/
 *.swo
 *~
 
+
+# Local investigation report
+/DM2-investigation.local.md
+
+# Local DM2 test settings and logs
+/.dm2-test/
