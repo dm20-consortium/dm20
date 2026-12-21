@@ -7,6 +7,7 @@
 #include "NwReceiver.h"
 #include "ProcSender.h"
 #include "I2vSignatureProcessor.h"
+#include "I2vCryptoProcessor.h"
 
 using namespace std;
 using namespace CS;
@@ -214,7 +215,7 @@ bool NwRcvSettings::load_dm2conf(const std::string &confDirPath)
 			}
 		}
 		if (!dm2util.chk_dm2conf_str_item("UDP_ETM_AES_KEY_" + to_string(count), item_str, false)) item_str = "";
-		if (item_str == "") {
+		if (!SEC::I2vCryptoProcessor::validEtMKey(item_str)) {
 			if (item_int == 10 || item_int == 11) {
 				cerr << "[dm2.conf] UDP_ETM_AES_KEY_" + to_string(count) + "に有効な値が入っていません" << endl;
 				return false;

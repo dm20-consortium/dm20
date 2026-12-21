@@ -3,6 +3,16 @@
 #include <sys/stat.h>
 
 namespace CS{
+	// Never pass secret values to stream operators, including conversion errors.
+	static const std::string& logValue(const std::string& item, const std::string& value){
+		static const std::string masked = "[REDACTED]";
+		if (item.find("_KEY") != std::string::npos || item.find("PASS") != std::string::npos ||
+			item.find("SECRET") != std::string::npos || item.find("TOKEN") != std::string::npos) {
+			return masked;
+		}
+		return value;
+	}
+
 	std::string Util::PrintSend_message(send_message &sm){
 		std::string res_str = "";
 		res_str = "src_station_id:" + std::to_string(sm.header.src_station_id) 
@@ -143,7 +153,7 @@ namespace CS{
 			value = stoi(str_value);
 		}
 		catch(...) {
-			std::cerr << item << ": 数値変換エラー value=" << str_value << std::endl;;
+			std::cerr << item << ": 数値変換エラー value=" << logValue(item, str_value) << std::endl;;
 			return false;
 		}
 		return true;
@@ -171,7 +181,7 @@ namespace CS{
 			value = stol(str_value);
 		}
 		catch(...) {
-			std::cerr << item << ": 数値変換エラー value=" << str_value << std::endl;
+			std::cerr << item << ": 数値変換エラー value=" << logValue(item, str_value) << std::endl;
 			return false;
 		}
 		return true;
@@ -199,7 +209,7 @@ namespace CS{
 			value = stoull(str_value);
 		}
 		catch(...) {
-			std::cerr <<  item << ": 数値変換エラー value=" << str_value << std::endl;
+			std::cerr <<  item << ": 数値変換エラー value=" << logValue(item, str_value) << std::endl;
 			return false;
 		}
 		return true;
@@ -228,7 +238,7 @@ namespace CS{
 			}
 			return false;
 		}
-		std::string log = "[dm2.conf]" + item + ": " + value;
+		std::string log = "[dm2.conf]" + item + ": " + logValue(item, value);
 		if (item.find("SOCKET_TYPE_") != std::string::npos) {
 			if (socket_type_map.find(value) != socket_type_map.end()) {
 				int value_map = socket_type_map[value];
