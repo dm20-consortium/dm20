@@ -233,6 +233,7 @@ ProcRcvSettings::ProcRcvSettings()
 	udp_port_numbers.clear();
 	send_lists.clear();
 	socket_types.clear();
+	udp_resolve_intervals.clear();
 	retry_interval = -1;					// disable
 	retry_send_interval = -1;				// disable
 	retry_map_clear_time = -1;				// disable
@@ -256,6 +257,7 @@ void ProcRcvSettings::set_dtls_conf_copy()
 	udp_port_numbers.push_back(udp_port_numbers[dtls_idx]);
 	send_lists.push_back(send_lists[dtls_idx]);
 	socket_types.push_back(socket_types[dtls_idx]);
+	udp_resolve_intervals.push_back(1);
 	cs_packet_sizes.push_back(cs_packet_sizes[dtls_idx]);
 }
 
@@ -297,6 +299,20 @@ bool ProcRcvSettings::load_dm2conf(const std::string &confDirPath)
 
 		if (!dm2util.chk_dm2conf_int_item("SOCKET_TYPE_" + to_string(count), item_int, true)) return false;
 		socket_types.push_back(item_int);
+		int interval = 1;
+		string value;
+		string key = "UDP_RESOLVE_INTERVAL_" + to_string(count);
+		if (item_int == 0 && dm2util.chk_dm2conf_str_item(key, value, false)) {
+			// 0 は無期限なので、数値の後に不正な文字がある場合も既定値に戻す。
+			if (value.find_first_not_of("0123456789") == string::npos) {
+				try {
+					interval = stoi(value);
+				} catch (const out_of_range&) {
+					interval = 1;
+				}
+			}
+		}
+		udp_resolve_intervals.push_back(interval);
 		if (item_int == 2) {
 			SEC::DtlsContext Context = SEC::DtlsContext();
 			if (!Context.CheckClientContext(confDirPath)) {
@@ -385,6 +401,8 @@ void ProcRcvSettings::make_dm2conf(std::string my_sid_str, std::string nic, std:
 		socket_type = 2;
 	}
 	socket_types.push_back(socket_type);
+	udp_resolve_intervals.push_back(1);
+	socket_priorities.push_back(-1);
 	cs_packet_sizes.push_back(tmp_cs_packet_size);
 	max_sendto_times = 10;
 	trace_on = 0;

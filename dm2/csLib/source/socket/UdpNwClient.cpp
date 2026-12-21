@@ -112,19 +112,29 @@ namespace CS{
 	* @return	addrinfo構造体
 	*/
 	addrinfo UdpNwClient::InitClient(std::string port_no, std::string dst_ip, const int priority){
-		memset(&hints, 0, sizeof(hints));
-		// ToDo: IPv6で動作確認
-		//hints.ai_family = AF_UNSPEC; //IPv4/IPv6両方対応
-		hints.ai_socktype = SOCK_DGRAM; //UDP送信
-		int ret = getaddrinfo(dst_ip.c_str(), port_no.c_str(), &hints, &res);
-			if (ret != 0) {
-			std::cerr << "FILE:" << __FILE__ <<  ", LINE:" << __LINE__ << " getaddrinfo failed: " << ret << " " << gai_strerror(ret) << std::endl;
-			exit(EXIT_FAILURE);
+		addrinfo* address = Resolve(port_no, dst_ip);
+		if (!address) exit(EXIT_FAILURE);
+		if (res) freeaddrinfo(res);
+		res = address;
+		InitResolved(*res, priority);
+		return *res;
+	}
+
+	addrinfo* UdpNwClient::Resolve(const std::string& port_no, const std::string& dst_ip){
+		addrinfo hints = {};
+		hints.ai_socktype = SOCK_DGRAM;
+		addrinfo* address = nullptr;
+		int ret = getaddrinfo(dst_ip.c_str(), port_no.c_str(), &hints, &address);
+		if (ret != 0) {
+			std::cerr << "getaddrinfo failed: " << dst_ip << " " << gai_strerror(ret) << std::endl;
+			return nullptr;
 		}
-		sockd = CreateSocket(res->ai_family, res->ai_socktype);
+		return address;
+	}
+
+	void UdpNwClient::InitResolved(const addrinfo& address, int priority){
+		sockd = CreateSocket(address.ai_family, address.ai_socktype);
 		if (sockd < 0) {
-			close(sockd);
-			freeaddrinfo(res);
 			std::cout << "FILE:" << __FILE__ <<  ", LINE:" << __LINE__ << " " << "CreateSocket fail." << std::endl;
 			exit(EXIT_FAILURE);
 		}
@@ -133,7 +143,6 @@ namespace CS{
 				perror("setsockopt");
 			}
 		}
-		return *res;
 	}
 
 	/**

@@ -60,6 +60,10 @@ namespace CS{
 			freeaddrinfo(res_src);
 		}
 
+		// 成功時は呼び出し側で freeaddrinfo する。失敗時は nullptr。
+		static addrinfo* Resolve(const std::string& port_no, const std::string& dst_ip);
+		void InitResolved(const addrinfo& address, int priority);
+
 		addrinfo Init(std::string port_no, std::string dst_ip);
 
 		addrinfo Init(std::string port_no, std::string dst_ip, const int priority);
