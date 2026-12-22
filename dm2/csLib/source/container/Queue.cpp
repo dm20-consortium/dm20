@@ -42,8 +42,9 @@ namespace CS{
 	{
 		std::unique_lock<std::mutex> lk(mtx_);
 		not_full_.wait(lk, [this]{
-			return q_.size() < capacity;
+			return sender_stopped_ || q_.size() < capacity;
 		});
+		if (sender_stopped_) return;
 		q_.push(std::move(data));
 		not_empty_.notify_all();
 
@@ -107,6 +108,59 @@ namespace CS{
 		not_empty_.wait(lk, [this]{
 			return !q_.empty();
 		});
+		return PopLocked();
+	}
+
+	/**
+	* @brief	送信データの到着または終了要求を待つ。
+	* @param [out] data	取り出した先頭データ
+	* @return	終了要求時は未送信データを取り出さずfalseを返す。
+	*/
+	template bool Queue<send_message_vector>::WaitPop(send_message_vector& data);
+	template <typename T1>
+	bool Queue<T1>::WaitPop(T1& data)
+	{
+		std::unique_lock<std::mutex> lk(mtx_);
+		not_empty_.wait(lk, [this]{
+			return sender_stopped_ || !q_.empty();
+		});
+		if (sender_stopped_) return false;
+		data = PopLocked();
+		return true;
+	}
+
+	/**
+	* @brief	送信専用キューの待機を解除し、以降の投入を停止する。
+	*/
+	template void Queue<send_message_vector>::StopSender();
+	template <typename T1>
+	void Queue<T1>::StopSender()
+	{
+		// 待機条件の確認と同じロックで状態を変更し、待機直前の通知も取りこぼさない。
+		std::lock_guard<std::mutex> lk(mtx_);
+		sender_stopped_ = true;
+		not_empty_.notify_all();
+		not_full_.notify_all();
+	}
+
+	/**
+	* @brief	送信スレッドと最後の1件を取り合って待機しないよう、判定と破棄を一括で行う。
+	*/
+	template void Queue<send_message_vector>::ClearIfOver(unsigned int limit);
+	template <typename T1>
+	void Queue<T1>::ClearIfOver(unsigned int limit)
+	{
+		std::lock_guard<std::mutex> lk(mtx_);
+		if (q_.size() > limit) {
+			std::queue<T1>().swap(q_);
+			not_full_.notify_all();
+		}
+	}
+
+	/** @brief mtx_を保持した状態で、空でないキューの先頭を取り出す。 */
+	template <typename T1>
+	T1 Queue<T1>::PopLocked()
+	{
 		T1 ret = std::move(q_.front());
 		q_.pop();
 		if(q_.empty()){

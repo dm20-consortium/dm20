@@ -202,90 +202,80 @@ void NwSender::sender(const NwSender* param, const string confDirPath)
 	
 	bool errOutput = true;
 	bool exit_flg = false;
-	while(true)
-	{
-		// キューからデータを取得して送信
-		while (!me->p_queue->Empty()) {
-			if (me->exit_run_thread) {
-				std::string s_ip_address = ip_address;
-				if (socket_type == 2) {
-					((DtlsNwClient*)(me->client))->CloseSocketFd();
-				}
-				LOG4CXX_INFO(me->logger, "Exit Thread No." + std::to_string(me->setting_num) + ", Socket Type:" + std::to_string(socket_type) + ", Dtls SID:" + std::to_string(me->settings.dtls_dest_sids[me->setting_num]) + ", IP:" + ip_address);
-				return;
+	// キューからデータを取得して送信。空の間はデータ到着または終了要求を待つ。
+	while (me->p_queue->WaitPop(w_cdata)) {
+		string log_str = Util(me->dm2util).PrintClient_data(w_cdata);
+		LOG4CXX_DEBUG(me->logger, log_str);
+		if(me->settings.isFlagTrue(me->setting_num))
+		{
+			me->sidManagement.init(sid2ipFileName); // IPアドレスリストの更新
+			destinations.clear();
+			me->settings.resetFlag(me->setting_num);
+			LOG4CXX_INFO(me->logger, "IP LIST Changed NwSender Thread No." + std::to_string(me->setting_num) + ", Socket Type:" + std::to_string(socket_type) + ", Dtls SID:" + std::to_string(me->settings.dtls_dest_sids[me->setting_num]));
+			errOutput = true;
+		}
+		try {
+			// sidからIPに変換する
+			ip_address = me->sidManagement.sid2ip(w_cdata.header.dst_station_id);
+			LOG4CXX_DEBUG(me->logger, "SID:" + std::to_string(w_cdata.header.dst_station_id) + ", IP:" + ip_address);
+		}
+		catch (...)
+		{
+			if (errOutput) {
+				string errmsg = to_string(w_cdata.header.dst_station_id);
+				LOG4CXX_ERROR(me->logger, "[sid-ip変換エラー]sid:" + errmsg + ",file:" + sid2ipFileName);
+				errOutput = false;
 			}
-			w_cdata = me->p_queue->Pop();
-			string log_str = Util(me->dm2util).PrintClient_data(w_cdata);
-			LOG4CXX_DEBUG(me->logger, log_str);
-			if(me->settings.isFlagTrue(me->setting_num))
-			{
-				me->sidManagement.init(sid2ipFileName); // IPアドレスリストの更新
-				destinations.clear();
-				me->settings.resetFlag(me->setting_num);
-				LOG4CXX_INFO(me->logger, "IP LIST Changed NwSender Thread No." + std::to_string(me->setting_num) + ", Socket Type:" + std::to_string(socket_type) + ", Dtls SID:" + std::to_string(me->settings.dtls_dest_sids[me->setting_num]));
-				errOutput = true;
-			}
-			try {
-				// sidからIPに変換する
-				ip_address = me->sidManagement.sid2ip(w_cdata.header.dst_station_id);
-				LOG4CXX_DEBUG(me->logger, "SID:" + std::to_string(w_cdata.header.dst_station_id) + ", IP:" + ip_address);
-			}
-			catch (...)
-			{
-				if (errOutput) {
-					string errmsg = to_string(w_cdata.header.dst_station_id);
-					LOG4CXX_ERROR(me->logger, "[sid-ip変換エラー]sid:" + errmsg + ",file:" + sid2ipFileName);
-					errOutput = false;
-				}
-				continue;
-			}
+			continue;
+		}
 
-			int ip_version = 4;
-			if (ip_address.find(":") != std::string::npos) ip_version = 6;
+		int ip_version = 4;
+		if (ip_address.find(":") != std::string::npos) ip_version = 6;
 
-			// キューを受け取ったタイミングで送り先へ接続を行う
-			switch(socket_type) {
-				case 0: {
-					// 毎回解決する場合は宛先別のエントリを作成しない。
-					auto& destination = interval == 1 ? current : destinations[ip_address];
-					const addrinfo* address = destination.resolve(udp_port_number, ip_address, interval);
-					if (!address) continue; // 古いIPには送らず、次の送信時に再解決する
-					res_addr_first_ = *address;
-					static_cast<UdpNwClient*>(me->client)->InitResolved(*address, socket_priority);
-					break;
-				}
-				case 10:
-				case 11:
-					res_addr_first_ = ((UdpNwClient*)(me->client))->Init_path(udp_port_number, ip_address, confDirPath);
-					break;
-				case 1:
-					res_addr_first_ = ((UdpMcNwClient*)(me->client))->Init(udp_port_number, ip_address, interface_name, "", ip_version);
-					break;
-				case 2:
-					LOG4CXX_DEBUG(me->logger, "first_dtls:" + std::to_string(first_dtls));
-					if (first_dtls) {
-						string src_ip = dm2socket.GetIPifaddrs(interface_name, "", ip_version);
-						res_addr_first_ = ((DtlsNwClient*)(me->client))->Init(udp_port_number, ip_address, src_ip, confDirPath, exit_flg);
-						if (exit_flg) {
-							std::string s_ip_address = ip_address;
-							LOG4CXX_INFO(me->logger, "Exit Thread No." + std::to_string(me->setting_num) + ", Socket Type:" + std::to_string(socket_type) + ", Dtls SID:" + std::to_string(me->settings.dtls_dest_sids[me->setting_num]) + ", IP:" + ip_address);
-							return;
-						}
-						first_dtls = false;
+		// キューを受け取ったタイミングで送り先へ接続を行う
+		switch(socket_type) {
+			case 0: {
+				// 毎回解決する場合は宛先別のエントリを作成しない。
+				auto& destination = interval == 1 ? current : destinations[ip_address];
+				const addrinfo* address = destination.resolve(udp_port_number, ip_address, interval);
+				if (!address) continue; // 古いIPには送らず、次の送信時に再解決する
+				res_addr_first_ = *address;
+				static_cast<UdpNwClient*>(me->client)->InitResolved(*address, socket_priority);
+				break;
+			}
+			case 10:
+			case 11:
+				res_addr_first_ = ((UdpNwClient*)(me->client))->Init_path(udp_port_number, ip_address, confDirPath);
+				break;
+			case 1:
+				res_addr_first_ = ((UdpMcNwClient*)(me->client))->Init(udp_port_number, ip_address, interface_name, "", ip_version);
+				break;
+			case 2:
+				LOG4CXX_DEBUG(me->logger, "first_dtls:" + std::to_string(first_dtls));
+				if (first_dtls) {
+					string src_ip = dm2socket.GetIPifaddrs(interface_name, "", ip_version);
+					res_addr_first_ = ((DtlsNwClient*)(me->client))->Init(udp_port_number, ip_address, src_ip, confDirPath, exit_flg);
+					if (exit_flg) {
+						std::string s_ip_address = ip_address;
+						LOG4CXX_INFO(me->logger, "Exit Thread No." + std::to_string(me->setting_num) + ", Socket Type:" + std::to_string(socket_type) + ", Dtls SID:" + std::to_string(me->settings.dtls_dest_sids[me->setting_num]) + ", IP:" + ip_address);
+						return;
 					}
-					break;
-			}
-			// 送信
-			int send_rtn = me->send_to_edge(me, ref(w_cdata), ref(res_addr_first_), udp_port_number);
-			if ((socket_type == 2) && send_rtn == -1) {
-				if (socket_type == 2) {
-					LOG4CXX_INFO(me->logger, "[After send_to_edge]CloseSocketFd");
-					((DtlsNwClient*)(me->client))->CloseSocketFd();
-					first_dtls = true;
+					first_dtls = false;
 				}
+				break;
+		}
+		// 送信
+		int send_rtn = me->send_to_edge(me, ref(w_cdata), ref(res_addr_first_), udp_port_number);
+		if ((socket_type == 2) && send_rtn == -1) {
+			if (socket_type == 2) {
+				LOG4CXX_INFO(me->logger, "[After send_to_edge]CloseSocketFd");
+				((DtlsNwClient*)(me->client))->CloseSocketFd();
+				first_dtls = true;
 			}
 		}
 	}
+	// StopNewSenderでソケットを閉じているため、ここで再度closeしない。
+	LOG4CXX_INFO(me->logger, "Exit Thread No." + std::to_string(me->setting_num) + ", Socket Type:" + std::to_string(socket_type) + ", IP:" + ip_address);
 }
 
 /**
@@ -309,5 +299,5 @@ Socket* NwSender::getSocket()
  */
 void NwSender::setRunExitThreadFlg()
 {
-	exit_run_thread.store(true);
+	if (p_queue) p_queue->StopSender();
 }

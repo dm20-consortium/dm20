@@ -39,6 +39,8 @@ namespace CS{
 		// std::condition_variable cv_;
 		std::condition_variable not_empty_;
 		std::condition_variable not_full_;
+		bool sender_stopped_ = false;	// 送信キューの終了状態もmtx_で保護する
+		T1 PopLocked();
 		
 
 	public:
@@ -52,6 +54,10 @@ namespace CS{
 		bool Empty();
 
 		T1 Pop();
+
+		bool WaitPop(T1& data);
+		void StopSender();
+		void ClearIfOver(unsigned int limit);
 		
 		T1 Front();
 	};

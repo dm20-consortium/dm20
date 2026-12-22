@@ -53,13 +53,12 @@ namespace CS{
 		uint setting_num;							// ネットワーク設定番号
 		thread* pthread;							// Network送信用スレッド
 		Socket* client;		    				    // クライアント	
-		std::atomic<bool> exit_run_thread{false};
 		std::mutex ipChangeMutex; // 同期用ミューテックス	
 
 		static void sender(const NwSender* param, const string confDirPath);
 		static int send_to_edge(const NwSender* param, send_message_vector& se_cdata, addrinfo& res_addr_first_, std::string udp_port_number);
 		
-		Queue<send_message_vector>* p_queue;					// ProcReceiverから送信データを受け取るためのキュー
+		Queue<send_message_vector>* p_queue = nullptr;					// ProcReceiverから送信データを受け取るためのキュー
 	public:
 		NwSender(ProcRcvSettings &settings, uint count);
 		~NwSender();

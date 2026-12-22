@@ -72,11 +72,7 @@ void ProcReceiver::receiveDataToQueue(const ProcReceiver* me, struct send_messag
 			/// DTLS且つ、設定されたSIDが電文のSIDと相違ある場合は読み飛ばす
 			if (me->settings.socket_types[index] == 2 && me->settings.dtls_dest_sids[index] != buf.header.dst_station_id) continue;
 			// キューが溜まっている場合はクリアする。
-			if (me->p_queues->at(index)->Size() > 10000) {
-				while (!me->p_queues->at(index)->Empty()) {
-					me->p_queues->at(index)->Pop();
-				}
-			}
+			me->p_queues->at(index)->ClearIfOver(10000);
 			me->p_queues->at(index)->Push(buf);	// キューに格納し、送信を依頼する
 		}
 	}
