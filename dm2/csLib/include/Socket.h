@@ -10,6 +10,8 @@
 #include "Struct.h"
 #include "UnorderedMap.h"
 
+namespace SEC { struct EtMKeySet; }
+
 namespace CS{
 	//epol用
 	#define NEVENTS 16
@@ -94,18 +96,18 @@ namespace CS{
 
 		int Recvfrom(int socket_res_, send_message &buf_, sockaddr_storage &ss_);
 		int Recvfrom(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_);
-		int RecvfromEtM(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_, const std::string &aesKey);
-		int RecvfromEtMonPki(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_, const std::string &aesKey);
+		int RecvfromEtM(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_, const SEC::EtMKeySet &keys);
+		int RecvfromEtMonPki(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_, const SEC::EtMKeySet &keys);
 
 		int Sendto(send_message &buf_, sockaddr_un &addr_, const int& send_size_);
 		int Sendto(send_message &buf_, addrinfo &addr_, const int& send_size_);
 		int Sendto(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_);
 		int Sendto(char *buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_);
 
-		int SendtoEtM(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, const std::string &aesKey);
-		int SendtoEtMonPki(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, const std::string &aesKey);
+		int SendtoEtM(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, const SEC::EtMKeySet &keys);
+		int SendtoEtMonPki(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, const SEC::EtMKeySet &keys);
 
-		int SendtoDivision(send_message_vector &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, int socket_type, const std::string &aesKey);
+		int SendtoDivision(send_message_vector &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, int socket_type, const SEC::EtMKeySet &keys);
 		int SendtoDivision(send_message_vector &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_);
 		int SendtoDivision(send_message_vector& buf_, sockaddr_un& addr_, const int& send_size_);
 		int SendtoDivision(send_message_vector& buf_, addrinfo& addr_, const int& send_size_);

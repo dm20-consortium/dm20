@@ -174,6 +174,7 @@ NwRcvSettings::NwRcvSettings()
 	udp_port_numbers.clear();
 	interface_ip_vers.clear();
 	socket_types.clear();
+	etm_keys.clear();
 	max_sendto_times = -1;					// disable
 	trace_on = 0;							// OFF
 }
@@ -214,14 +215,12 @@ bool NwRcvSettings::load_dm2conf(const std::string &confDirPath)
 				return false;
 			}
 		}
-		if (!dm2util.chk_dm2conf_str_item("UDP_ETM_AES_KEY_" + to_string(count), item_str, false)) item_str = "";
-		if (!SEC::I2vCryptoProcessor::validEtMKey(item_str)) {
-			if (item_int == 10 || item_int == 11) {
-				cerr << "[dm2.conf] UDP_ETM_AES_KEY_" + to_string(count) + "に有効な値が入っていません" << endl;
-				return false;
-			}
+		// 平文などの設定も番号を揃え、EtMとPKIでは両方の鍵を必須とする。
+		etm_keys.emplace_back(nullptr);
+		if (item_int == 10 || item_int == 11) {
+			etm_keys.back() = dm2util.loadEtMKeys(count);
+			if (!etm_keys.back()) return false;
 		}
-		udp_etm_aes_keys.push_back(item_str);
 		
 		if (!dm2util.chk_dm2conf_int_item("CS_PACKET_SIZE_" + to_string(count), item_int, true)) return false;
 		cs_packet_sizes.push_back(item_int);

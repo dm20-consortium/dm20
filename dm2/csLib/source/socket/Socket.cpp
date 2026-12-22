@@ -137,7 +137,7 @@ namespace CS{
 		return res;
     }
 	/**
-	* @fn	int Socket::RecvfromEtM(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_, const std::string &aesKey)
+	* @fn	int Socket::RecvfromEtM(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_, const SEC::EtMKeySet &keys)
 	*
 	* @brief	受信電文のHMAC検証・復号後、CSヘッダと断片長を確認する。
 	*
@@ -148,10 +148,10 @@ namespace CS{
 	* @param [in,out]	buf_	   	受信メッセージバッファ
 	* @param [in,out]	ss_		   	送信元IPアドレス
 	* @param [in]		recv_size_	復号後の格納先の容量（バイト）
-	* @param [in]		aesKey		AESとHMACの共用鍵
+	* @param [in]		keys		AES鍵とHMAC鍵の組
 	* @return   int				受信電文長（バイト）、受信・検証・復号失敗時は-1
 	*/
-	int Socket::RecvfromEtM(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_, const std::string &aesKey) {
+	int Socket::RecvfromEtM(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_, const SEC::EtMKeySet &keys) {
 		memset(&buf_, 0, sizeof(buf_));
 		if (recv_size_ <= 0 || static_cast<size_t>(recv_size_) > sizeof(buf_)) return -1;
 		socklen_t sslen = sizeof(ss_);
@@ -164,7 +164,7 @@ namespace CS{
 
 		try {
 			const std::string plain = SEC::I2vCryptoProcessor::decryptEtMMessage(
-				std::string(reinterpret_cast<const char*>(packet), received), aesKey);
+				std::string(reinterpret_cast<const char*>(packet), received), keys);
 			if (plain.size() < sizeof(send_message_header) || plain.size() > static_cast<size_t>(recv_size_)) return -1;
 			send_message_header header;
 			memcpy(&header, plain.data(), sizeof(header));
@@ -180,16 +180,16 @@ namespace CS{
 	}
 
 	/**
-	 * @fn int Socket::RecvfromEtMonPki(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_, const std::string &aesKey)
+	 * @fn int Socket::RecvfromEtMonPki(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_, const SEC::EtMKeySet &keys)
 	 * @brief EtMの検証・復号後に署名を検証し、受信メッセージを取り出す。
 	 * @param [in] socket_res_ ソケットID
 	 * @param [out] buf_ 検証済みの受信メッセージ
 	 * @param [out] ss_ 送信元アドレス
 	 * @param [in] recv_size_ 受信バッファの容量（バイト）
-	 * @param [in] aesKey AESとHMACの共用鍵
+	 * @param [in] keys AES鍵とHMAC鍵の組
 	 * @return 成功時はメッセージ長（バイト）、失敗時は-1
 	 */
-	int Socket::RecvfromEtMonPki(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_, const std::string &aesKey){
+	int Socket::RecvfromEtMonPki(int socket_res_, send_message &buf_, sockaddr_storage &ss_, int recv_size_, const SEC::EtMKeySet &keys){
 		socklen_t sslen = sizeof(ss_);
 		memset(&buf_, 0, sizeof(buf_));
 		if (recv_size_ <= 0 || static_cast<size_t>(recv_size_) > sizeof(buf_)) return -1;
@@ -200,13 +200,14 @@ namespace CS{
 		authenticated_encryption_message ae_message = {};
 		try {
 			const std::string plain = SEC::I2vCryptoProcessor::decryptEtMMessage(
-				std::string(reinterpret_cast<const char*>(packet), received), aesKey);
+				std::string(reinterpret_cast<const char*>(packet), received), keys);
 			if (plain.size() < offsetof(authenticated_encryption_message, message) ||
 				plain.size() > sizeof(ae_message)) return -1;
 			memcpy(&ae_message, plain.data(), plain.size());
 			if (ae_message.sign_size <= 0 || static_cast<size_t>(ae_message.sign_size) > sizeof(ae_message.sign) ||
 				ae_message.message_size <= 0 || ae_message.message_size > recv_size_ ||
-				static_cast<size_t>(ae_message.message_size) > sizeof(ae_message.message)) return -1;
+				static_cast<size_t>(ae_message.message_size) > sizeof(ae_message.message) ||
+				plain.size() != offsetof(authenticated_encryption_message, message) + ae_message.message_size) return -1;
 		} catch (const std::exception& e) {
 			std::cerr << e.what() << std::endl;
 			return -1;
@@ -255,7 +256,7 @@ namespace CS{
 		return Sendto(reinterpret_cast<char*>(&buf_), addr_, send_size_, udp_port_number_);
 	}
 	/**
-	* @fn	int Socket::SendtoEtM(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, const std::string &aesKey)
+	* @fn	int Socket::SendtoEtM(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, const SEC::EtMKeySet &keys)
 	*
 	* @brief	暗号化処理付きsendto送信(バッファ渡し、addrinfo用、UdpNwClient/UdpMcNwClientから呼び出される)
 	*
@@ -266,16 +267,16 @@ namespace CS{
 	* @param [in,out]	addr_	宛先IPアドレス
 	* @param [in]	send_size_	送信サイズ
 	* @param [in]	udp_port_number_	UDPポート番号
-	* @param [in]	aesKey	AESとHMACの共用鍵
+	* @param [in]	keys	AES鍵とHMAC鍵の組
 	*
 	* @return	int sendtoの戻り値（暗号処理失敗時は-1）
 	*/
-	int Socket::SendtoEtM(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, const std::string &aesKey){
+	int Socket::SendtoEtM(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, const SEC::EtMKeySet &keys){
 		if (send_size_ < 0 || static_cast<size_t>(send_size_) != sizeof(buf_.header) + buf_.header.payload_size ||
 			buf_.header.payload_size > sizeof(buf_.dm2_payload)) return -1;
 		try {
 			const std::string plain(reinterpret_cast<const char*>(&buf_), send_size_);
-			std::string packet = SEC::I2vCryptoProcessor::encryptThenMACMessage(plain, aesKey);
+			std::string packet = SEC::I2vCryptoProcessor::encryptThenMACMessage(plain, keys);
 			return Sendto(&packet[0], addr_, static_cast<int>(packet.size()), udp_port_number_);
 		} catch (const std::exception& e) {
 			std::cerr << e.what() << std::endl;
@@ -283,7 +284,7 @@ namespace CS{
 		}
 	}
 	/**
-	* @fn	int Socket::SendtoEtMonPki(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, const std::string &aesKey)
+	* @fn	int Socket::SendtoEtMonPki(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, const SEC::EtMKeySet &keys)
 	*
 	* @brief	暗号化処理付きsendto送信(バッファ渡し、addrinfo用、UdpNwClient/UdpMcNwClientから呼び出される)
 	*
@@ -294,28 +295,32 @@ namespace CS{
 	* @param [in,out]	addr_	宛先IPアドレス
 	* @param [in]	send_size_	送信サイズ
 	* @param [in]	udp_port_number_	UDPポート番号
-	* @param [in]	aesKey	AESとHMACの共用鍵
+	* @param [in]	keys	AES鍵とHMAC鍵の組
 	*
 	* @return	int sendtoの戻り値（暗号処理失敗時は-1）
 	*/
-	int Socket::SendtoEtMonPki(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, const std::string &aesKey){
+	int Socket::SendtoEtMonPki(send_message &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, const SEC::EtMKeySet &keys){
+		authenticated_encryption_message ae_message = {};
+		if (send_size_ <= 0 || send_size_ > SHRT_MAX ||
+				static_cast<size_t>(send_size_) > sizeof(ae_message.message) ||
+				static_cast<size_t>(send_size_) > sizeof(buf_)) return -1;
 		char *buf_char = reinterpret_cast<char*>(&buf_);
 		std::string buf_str(buf_char, send_size_);
 
-		authenticated_encryption_message ae_message;
 		size_t slen = SEC::I2vSignatureProcessor::makeSignature(buf_str, (unsigned char*)ae_message.sign, conf_dir_path_, buf_.header.src_station_id);
+		if (slen == 0 || slen > sizeof(ae_message.sign)) return -1;
 		ae_message.signer_station_id = buf_.header.src_station_id;
 		ae_message.sign_size = slen; //short_size 2
 		ae_message.message_size = buf_str.length(); //short_size 2
 		memcpy(ae_message.message, buf_str.c_str(), buf_str.length());
 
-		// メッセージの長さを取得
-		int messageLength = 12 + ae_message.sign_size + ae_message.message_size;
+		// メッセージの長さを取得。署名の実長にかかわらず本文は固定長の署名欄の後から始まる。
+		const size_t messageLength = offsetof(authenticated_encryption_message, message) + buf_str.size();
 		char *message_char = reinterpret_cast<char*>(&ae_message);
 		std::string message(message_char, messageLength);
 		
 		try {
-			std::string packet = SEC::I2vCryptoProcessor::encryptThenMACMessage(message, aesKey);
+			std::string packet = SEC::I2vCryptoProcessor::encryptThenMACMessage(message, keys);
 			return Sendto(&packet[0], addr_, static_cast<int>(packet.size()), udp_port_number_);
 		} catch (const std::exception& e) {
 			std::cerr << e.what() << std::endl;
@@ -401,11 +406,11 @@ namespace CS{
 	* @param [in]	send_size_	送信サイズ
 	* @param [in]	udp_port_number_	UDPポート番号
 	* @param [in]	socket_type	ソケットタイプ
-	* @param [in]	aesKey	AESキー
+	* @param [in]	keys	AES鍵とHMAC鍵の組
 	*
 	* @return	int sendtoの戻り値
 	*/
-	int Socket::SendtoDivision(send_message_vector &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, int socket_type, const std::string &aesKey){
+	int Socket::SendtoDivision(send_message_vector &buf_, addrinfo &addr_, int send_size_, std::string udp_port_number_, int socket_type, const SEC::EtMKeySet &keys){
 		if (send_size_ <= static_cast<int>(sizeof(send_message_header)) ||
 			static_cast<size_t>(send_size_) > sizeof(send_message_header) + MSGSIZE ||
 			buf_.dm2_payload.size() > static_cast<size_t>(INT_MAX - send_size_)) return -1;
@@ -415,9 +420,9 @@ namespace CS{
 		for (int i = 0; i < (int)sendBufList.size(); i++) {
 			send_message& sendBuf = sendBufList.at(i);
 			if (socket_type == 10) {
-				len = SendtoEtM(sendBuf, addr_, header_size + sendBuf.header.payload_size, udp_port_number_, aesKey);
+				len = SendtoEtM(sendBuf, addr_, header_size + sendBuf.header.payload_size, udp_port_number_, keys);
 			} else {
-				len = SendtoEtMonPki(sendBuf, addr_, header_size + sendBuf.header.payload_size, udp_port_number_, aesKey);
+				len = SendtoEtMonPki(sendBuf, addr_, header_size + sendBuf.header.payload_size, udp_port_number_, keys);
 			}
 			if (len < 0)  break;
 		}

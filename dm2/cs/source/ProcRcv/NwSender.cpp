@@ -103,7 +103,6 @@ int NwSender::send_to_edge(const NwSender* param, send_message_vector& buf_, add
 	string interface_name = me->settings.interface_names[me->setting_num];
 	int socket_type = me->settings.socket_types[me->setting_num];
 	int cs_packet_size = me->settings.cs_packet_sizes[me->setting_num];
-	string aesKey = me->settings.udp_etm_aes_keys[me->setting_num];
 
 	//エッジに送信
 	//unsigned long long now_time;
@@ -130,11 +129,11 @@ int NwSender::send_to_edge(const NwSender* param, send_message_vector& buf_, add
 			break;
 		case 10:
 			LOG4CXX_DEBUG(me->logger, "UDP（ユニキャスト, 暗号化あり）送信開始");
-			res_sendto = ((UdpNwClient*)(me->client))->SendtoDivision(buf_, res_addr_first_, cs_packet_size, udp_port_number, socket_type, aesKey);
+			res_sendto = ((UdpNwClient*)(me->client))->SendtoDivision(buf_, res_addr_first_, cs_packet_size, udp_port_number, socket_type, *me->settings.etm_keys[me->setting_num]);
 			break;
 		case 11:
 			LOG4CXX_DEBUG(me->logger, "UDP（ユニキャスト, 暗号化・署名あり）送信開始");
-			res_sendto = ((UdpNwClient*)(me->client))->SendtoDivision(buf_, res_addr_first_, cs_packet_size, udp_port_number, socket_type, aesKey);
+			res_sendto = ((UdpNwClient*)(me->client))->SendtoDivision(buf_, res_addr_first_, cs_packet_size, udp_port_number, socket_type, *me->settings.etm_keys[me->setting_num]);
 			break;
 		case 1:
 			LOG4CXX_DEBUG(me->logger, "UDP（マルチキャスト）送信開始");

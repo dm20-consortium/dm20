@@ -1,8 +1,42 @@
 #include "Util.h"
+#include "I2vCryptoProcessor.h"
+#include <fstream>
 #include <sys/types.h>
 #include <sys/stat.h>
 
 namespace CS{
+	/**
+	* @brief 通信設定番号に対応する鍵を起動時に読み込む。相対パスは設定ディレクトリ基準。
+	* @param [in] number 通信設定番号
+	* @return 両方の鍵を読み込めた場合のみ鍵セットを返し、失敗時はnullptrを返す。
+	*/
+	std::shared_ptr<const SEC::EtMKeySet> Util::loadEtMKeys(int number)
+	{
+		auto keys = std::make_shared<SEC::EtMKeySet>();
+		auto readKey = [this, number](const std::string& prefix, unsigned char* bytes, size_t length) {
+			const std::string item = prefix + std::to_string(number);
+			std::string path;
+			if (!chk_dm2conf_str_item(item, path, true)) return false;
+			if (path.front() != '/') path = getConfigDirectory() + path;
+
+			// 通常ファイルの長さと実際の読み取り結果の両方を確認し、余分な1バイトも許容しない。
+			struct stat info;
+			if (stat(path.c_str(), &info) == 0 && S_ISREG(info.st_mode) &&
+					info.st_size == static_cast<off_t>(length)) {
+				std::ifstream file(path, std::ios::binary);
+				if (file.read(reinterpret_cast<char*>(bytes), length) &&
+						file.peek() == std::char_traits<char>::eof() && file.eof() && !file.bad()) return true;
+			}
+			std::cerr << "[dm2.conf] " << item << " の鍵ファイルを読み込めません（必要なバイト数 "
+				<< length << "）" << std::endl;
+			return false;
+		};
+		if (!readKey("UDP_ETM_AES_KEY_FILE_", keys->aes_key.data(), keys->aes_key.size()) ||
+				!readKey("UDP_ETM_HMAC_KEY_FILE_", keys->hmac_key.data(), keys->hmac_key.size())) return nullptr;
+		return keys;
+	}
+
+
 	// Never pass secret values to stream operators, including conversion errors.
 	static const std::string& logValue(const std::string& item, const std::string& value){
 		static const std::string masked = "[REDACTED]";

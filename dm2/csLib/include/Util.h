@@ -1,6 +1,7 @@
 #ifndef SOCKETUTIL_H
 #define SOCKETUTIL_H
 
+#include <memory>
 #include <limits.h>
 #include <sys/ipc.h>
 #include <sys/shm.h>
@@ -8,6 +9,8 @@
 #include "Map.h"
 #include "UnorderedMap.h"
 #define ENV_DM2_CONF_PATH "DM2_CONF_DIR_PATH"
+
+namespace SEC { struct EtMKeySet; }
 
 namespace CS{
 	/**
@@ -40,6 +43,7 @@ namespace CS{
 		bool chk_dm2conf_int_item(std::string item, int &value, bool doWarnLog);
 		bool chk_dm2conf_long_item(std::string item, long &value, bool doWarnLog);
 		bool chk_dm2conf_unsigned_long_long_item(std::string item, unsigned long long &value, bool doWarnLog);
+		std::shared_ptr<const SEC::EtMKeySet> loadEtMKeys(int number);
 		bool chk_dm2conf_str_item(std::string item, std::string &value, bool doWarnLog);
 
 		std::string getConfDirPath();

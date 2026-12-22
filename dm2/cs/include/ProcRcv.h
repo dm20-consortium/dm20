@@ -42,7 +42,7 @@ namespace CS {
 		vector<int> udp_resolve_intervals;			// UDP宛先別の再解決間隔（送信回数）
 		vector<int> socket_priorities;				// UDPでの優先度
 		vector<unsigned long long> dtls_dest_sids;	// DTLSでの宛先SID
-		vector<string> udp_etm_aes_keys;			// AESキー
+		vector<shared_ptr<const SEC::EtMKeySet>> etm_keys; // 通信設定ごとのAES鍵とHMAC鍵
 		int dtls_idx = -1;							// DTLSの設定が格納されているインデックス
 		int max_sendto_times;						// (UDP)再送回数上限値
 		int retry_interval;							// 再送処理間隔(マイクロ秒)

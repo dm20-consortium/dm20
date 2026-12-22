@@ -82,7 +82,6 @@ void NwReceiver::receiver(const NwReceiver* param, const string &confDirPath)
 	int ip_ver = me->settings.interface_ip_vers[me->setting_num];
 	int socket_type = me->settings.socket_types[me->setting_num];
 	int cs_packet_size = me->settings.cs_packet_sizes[me->setting_num];
-	string aes_key = me->settings.udp_etm_aes_keys[me->setting_num];
 
 	LOG4CXX_INFO(me->logger, interface_name + " " + "receiver start");
 	string log_str = "";
@@ -184,11 +183,11 @@ void NwReceiver::receiver(const NwReceiver* param, const string &confDirPath)
 						res = ((UdpNwServer*)(me->server))->Recvfrom(sockfd_common, buf, ss);
 						break;
 					case 10:
-						res = ((UdpNwServer*)(me->server))->RecvfromEtM(sockfd_common, buf, ss, sizeof(buf), aes_key);
+						res = ((UdpNwServer*)(me->server))->RecvfromEtM(sockfd_common, buf, ss, sizeof(buf), *me->settings.etm_keys[me->setting_num]);
 						break;
 					case 11:
 						//res = ((UdpNwServer*)(me->server))->RecvfromDecrypt(sockfd_common, buf, ss, sizeof(buf), iv);
-						res = ((UdpNwServer*)(me->server))->RecvfromEtMonPki(sockfd_common, buf, ss, sizeof(buf), aes_key);
+						res = ((UdpNwServer*)(me->server))->RecvfromEtMonPki(sockfd_common, buf, ss, sizeof(buf), *me->settings.etm_keys[me->setting_num]);
 						break;
 					case 1:
 						res = ((UdpNwServer*)(me->server))->Recvfrom(sockfd_common, buf, ss);

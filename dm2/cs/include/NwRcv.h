@@ -34,7 +34,7 @@ namespace CS {
 		vector<string> udp_port_numbers;							// ポート番号
 		vector<int> socket_types;                                   // 通信タイプ（0:UDP(エニーキャスト)、1:UDP(マルチキャスト)、DTLS）
 		vector<int> cs_packet_sizes;                // CSパケットサイズ
-		vector<string> udp_etm_aes_keys;			// AESキー
+		vector<shared_ptr<const SEC::EtMKeySet>> etm_keys; // 通信設定ごとのAES鍵とHMAC鍵
 		int dual_map_clear_time;					// 重複データ管理マップの掃除までの間隔(秒)
 		int max_sendto_times;						// (UDP)再送回数上限値
 		int cs_duplicate_check;						// 複数通信時の重複チェックフラグ
